@@ -1,0 +1,579 @@
+'use client';
+
+import { useState } from 'react';
+
+export default function AddProductPage() {
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  
+  // Product basic info
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    category: 'Electronics',
+    thumbnail: null,
+    thumbnailPreview: '',
+    gallery: [],
+    galleryPreviews: [],
+    discount: '0',
+    isFeatured: false,
+    tags: '',
+  });
+
+  // Dynamic attributes
+  const [attributes, setAttributes] = useState([]);
+  const [newAttribute, setNewAttribute] = useState({ key: '', values: '' });
+
+  // Variants
+  const [variants, setVariants] = useState([]);
+  const [generating, setGenerating] = useState(false);
+
+  // Handle basic input change
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData({
+      ...formData,
+      [name]: type === 'checkbox' ? checked : value,
+    });
+  };
+
+  // Handle thumbnail upload
+  const handleThumbnailUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData({
+          ...formData,
+          thumbnail: reader.result,
+          thumbnailPreview: reader.result,
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle gallery upload
+  const handleGalleryUpload = (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
+
+    const readers = files.map((file) => {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+    });
+
+    Promise.all(readers).then((base64Images) => {
+      setFormData({
+        ...formData,
+        gallery: [...formData.gallery, ...base64Images],
+        galleryPreviews: [...formData.galleryPreviews, ...base64Images],
+      });
+    });
+  };
+
+  // Remove gallery image
+  const removeGalleryImage = (index) => {
+    const newGallery = formData.gallery.filter((_, i) => i !== index);
+    const newPreviews = formData.galleryPreviews.filter((_, i) => i !== index);
+    setFormData({
+      ...formData,
+      gallery: newGallery,
+      galleryPreviews: newPreviews,
+    });
+  };
+
+  // Add attribute
+  const addAttribute = () => {
+    if (!newAttribute.key.trim() || !newAttribute.values.trim()) {
+      alert('Please enter both attribute name and values');
+      return;
+    }
+
+    const values = newAttribute.values.split(',').map(v => v.trim());
+    setAttributes([...attributes, { key: newAttribute.key.trim(), values }]);
+    setNewAttribute({ key: '', values: '' });
+  };
+
+  // Remove attribute
+  const removeAttribute = (index) => {
+    setAttributes(attributes.filter((_, i) => i !== index));
+  };
+
+  // Generate variants from attributes
+  const generateVariants = () => {
+    if (attributes.length === 0) {
+      alert('Please add at least one attribute first');
+      return;
+    }
+
+    setGenerating(true);
+
+    // Get all attribute values combinations
+    const attributeKeys = attributes.map(a => a.key);
+    const attributeValues = attributes.map(a => a.values);
+
+    // Generate all combinations using recursion
+    const combinations = [];
+    const generateCombinations = (index, current) => {
+      if (index === attributeValues.length) {
+        combinations.push({ ...current });
+        return;
+      }
+
+      for (const value of attributeValues[index]) {
+        current[attributeKeys[index]] = value;
+        generateCombinations(index + 1, current);
+      }
+    };
+
+    generateCombinations(0, {});
+
+    // Create variants with default price and stock
+    const newVariants = combinations.map((attrs, idx) => ({
+      attributes: attrs,
+      price: 0,
+      stock: 0,
+      sku: '',
+      images: [],
+    }));
+
+    setVariants(newVariants);
+    setGenerating(false);
+    setMessage(`✅ ${newVariants.length} variants generated!`);
+  };
+
+  // Update variant field
+  const updateVariant = (index, field, value) => {
+    const updated = [...variants];
+    updated[index][field] = value;
+    setVariants(updated);
+  };
+
+  // Remove variant
+  const removeVariant = (index) => {
+    setVariants(variants.filter((_, i) => i !== index));
+  };
+
+  // Submit form
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage('');
+
+    try {
+      // Validate
+      if (!formData.thumbnail) {
+        setMessage('❌ Please upload a thumbnail image');
+        setLoading(false);
+        return;
+      }
+
+      if (variants.length === 0) {
+        setMessage('❌ Please generate variants first');
+        setLoading(false);
+        return;
+      }
+
+      // Check if all variants have price
+      const invalidVariants = variants.filter(v => v.price <= 0);
+      if (invalidVariants.length > 0) {
+        setMessage('❌ Please set price for all variants');
+        setLoading(false);
+        return;
+      }
+
+      // Prepare attributes object
+      const attributesObj = {};
+      attributes.forEach(attr => {
+        attributesObj[attr.key] = attr.values;
+      });
+
+      const payload = {
+        name: formData.name,
+        description: formData.description,
+        category: formData.category,
+        thumbnail: formData.thumbnail,
+        gallery: formData.gallery,
+        attributes: attributesObj,
+        variants: variants.map(v => ({
+          attributes: v.attributes,
+          price: parseFloat(v.price),
+          stock: parseInt(v.stock) || 0,
+          sku: v.sku || '',
+        })),
+        defaultVariant: 0,
+        discount: parseInt(formData.discount) || 0,
+        isFeatured: formData.isFeatured,
+        tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
+      };
+
+      const response = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage('✅ Product created successfully!');
+        // Reset form
+        setFormData({
+          name: '',
+          description: '',
+          category: 'Electronics',
+          thumbnail: null,
+          thumbnailPreview: '',
+          gallery: [],
+          galleryPreviews: [],
+          discount: '0',
+          isFeatured: false,
+          tags: '',
+        });
+        setAttributes([]);
+        setVariants([]);
+      } else {
+        setMessage('❌ Error: ' + data.message);
+      }
+    } catch (error) {
+      console.error('Submit error:', error);
+      setMessage('❌ Something went wrong');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ maxWidth: '800px', margin: '40px auto', padding: '20px' }}>
+      <h2>Add Product with Variants</h2>
+
+      {message && (
+        <div style={{
+          padding: '10px',
+          background: message.includes('✅') ? '#e8f5e9' : '#ffebee',
+          color: message.includes('✅') ? '#2e7d32' : '#c62828',
+          borderRadius: '4px',
+          marginBottom: '20px'
+        }}>
+          {message}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        {/* Basic Info */}
+        <div style={{ marginBottom: '20px' }}>
+          <h3>Basic Information</h3>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Product Name *</label>
+            <input
+              type="text"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              required
+              style={{ width: '100%', padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Description *</label>
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              rows="4"
+              required
+              style={{ width: '100%', padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Category *</label>
+            <select
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              style={{ width: '100%', padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+            >
+              <option value="Electronics">Electronics</option>
+              <option value="Clothing">Clothing</option>
+              <option value="Books">Books</option>
+              <option value="Home & Garden">Home & Garden</option>
+              <option value="Beauty">Beauty</option>
+              <option value="Sports">Sports</option>
+              <option value="Toys">Toys</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Thumbnail (Main Image) *</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleThumbnailUpload}
+              required={!formData.thumbnail}
+              style={{ width: '100%', padding: '6px' }}
+            />
+            {formData.thumbnailPreview && (
+              <img
+                src={formData.thumbnailPreview}
+                alt="Thumbnail"
+                style={{ width: '100px', height: '100px', objectFit: 'cover', marginTop: '10px', borderRadius: '4px' }}
+              />
+            )}
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Gallery Images</label>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleGalleryUpload}
+              style={{ width: '100%', padding: '6px' }}
+            />
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '10px' }}>
+              {formData.galleryPreviews.map((src, index) => (
+                <div key={index} style={{ position: 'relative' }}>
+                  <img
+                    src={src}
+                    alt={`Gallery ${index + 1}`}
+                    style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #ddd' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeGalleryImage(index)}
+                    style={{
+                      position: 'absolute',
+                      top: '-8px',
+                      right: '-8px',
+                      background: '#c62828',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '50%',
+                      width: '20px',
+                      height: '20px',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Discount (%)</label>
+            <input
+              type="number"
+              name="discount"
+              value={formData.discount}
+              onChange={handleChange}
+              min="0"
+              max="100"
+              style={{ width: '100%', padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+            />
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                name="isFeatured"
+                checked={formData.isFeatured}
+                onChange={handleChange}
+                style={{ marginRight: '8px' }}
+              />
+              Featured Product
+            </label>
+          </div>
+
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Tags (comma separated)</label>
+            <input
+              type="text"
+              name="tags"
+              value={formData.tags}
+              onChange={handleChange}
+              placeholder="e.g. new, bestselling, sale"
+              style={{ width: '100%', padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+            />
+          </div>
+        </div>
+
+        {/* Attributes Section */}
+        <div style={{ marginBottom: '20px', borderTop: '2px solid #eee', paddingTop: '20px' }}>
+          <h3>Attributes (e.g., Color, Size, Storage)</h3>
+          <p style={{ color: '#666', fontSize: '14px', marginBottom: '10px' }}>
+            Add attributes like Color, Size, Storage. Values should be comma-separated.
+          </p>
+
+          <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+            <input
+              type="text"
+              placeholder="Attribute name (e.g., Color)"
+              value={newAttribute.key}
+              onChange={(e) => setNewAttribute({ ...newAttribute, key: e.target.value })}
+              style={{ flex: 1, padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+            />
+            <input
+              type="text"
+              placeholder="Values (e.g., Black, White, Blue)"
+              value={newAttribute.values}
+              onChange={(e) => setNewAttribute({ ...newAttribute, values: e.target.value })}
+              style={{ flex: 2, padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+            />
+            <button
+              type="button"
+              onClick={addAttribute}
+              style={{ padding: '8px 20px', background: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+            >
+              Add
+            </button>
+          </div>
+
+          {attributes.length > 0 && (
+            <div>
+              {attributes.map((attr, index) => (
+                <div key={index} style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '8px 12px',
+                  background: '#f5f5f5',
+                  borderRadius: '4px',
+                  marginBottom: '5px'
+                }}>
+                  <span><strong>{attr.key}:</strong> {attr.values.join(', ')}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeAttribute(index)}
+                    style={{ background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', padding: '4px 12px', cursor: 'pointer' }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={generateVariants}
+                disabled={generating}
+                style={{
+                  marginTop: '10px',
+                  padding: '10px 20px',
+                  background: '#007bff',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  opacity: generating ? 0.6 : 1,
+                }}
+              >
+                {generating ? 'Generating...' : 'Generate Variants'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Variants Section */}
+        {variants.length > 0 && (
+          <div style={{ marginBottom: '20px', borderTop: '2px solid #eee', paddingTop: '20px' }}>
+            <h3>Variants ({variants.length} combinations)</h3>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                <thead>
+                  <tr style={{ background: '#f5f5f5' }}>
+                    {Object.keys(variants[0]?.attributes || {}).map((key) => (
+                      <th key={key} style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>{key}</th>
+                    ))}
+                    <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Price *</th>
+                    <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Stock</th>
+                    <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>SKU</th>
+                    <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {variants.map((variant, index) => {
+                    const attrKeys = Object.keys(variant.attributes);
+                    return (
+                      <tr key={index}>
+                        {attrKeys.map((key) => (
+                          <td key={key} style={{ padding: '8px', border: '1px solid #ddd' }}>
+                            {variant.attributes[key]}
+                          </td>
+                        ))}
+                        <td style={{ padding: '8px', border: '1px solid #ddd' }}>
+                          <input
+                            type="number"
+                            value={variant.price}
+                            onChange={(e) => updateVariant(index, 'price', parseFloat(e.target.value) || 0)}
+                            step="0.01"
+                            required
+                            style={{ width: '80px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
+                          />
+                        </td>
+                        <td style={{ padding: '8px', border: '1px solid #ddd' }}>
+                          <input
+                            type="number"
+                            value={variant.stock}
+                            onChange={(e) => updateVariant(index, 'stock', parseInt(e.target.value) || 0)}
+                            style={{ width: '60px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
+                          />
+                        </td>
+                        <td style={{ padding: '8px', border: '1px solid #ddd' }}>
+                          <input
+                            type="text"
+                            value={variant.sku}
+                            onChange={(e) => updateVariant(index, 'sku', e.target.value)}
+                            style={{ width: '80px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
+                          />
+                        </td>
+                        <td style={{ padding: '8px', border: '1px solid #ddd' }}>
+                          <button
+                            type="button"
+                            onClick={() => removeVariant(index)}
+                            style={{ background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer' }}
+                          >
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading}
+          style={{
+            width: '100%',
+            padding: '12px',
+            background: '#007bff',
+            color: 'white',
+            border: 'none',
+            borderRadius: '4px',
+            fontSize: '16px',
+            cursor: 'pointer',
+            opacity: loading ? 0.6 : 1,
+          }}
+        >
+          {loading ? 'Creating...' : 'Create Product'}
+        </button>
+      </form>
+    </div>
+  );
+}
