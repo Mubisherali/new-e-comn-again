@@ -1,171 +1,235 @@
+import BrandHighlights from "@/components/BrandHighlights";
+import CategoryShowcase from "@/components/CategoryShowcase";
+import FeaturedProducts from "@/components/FeaturedProducts";
+import SpecialOffers from "@/components/SpecialOffers";
+import Testimonials from "@/components/Testimonials";
 import { getAuthSession } from "@/lib/auth";
+import { connectDB } from "@/lib/mongodb";
+import Product from "@/models/Product";
 import Link from "next/link";
+
+// Hero image (replace with your own)
+const heroImage =
+  "https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=1200&h=800&fit=crop&crop=center";
+
+function ArrowRight() {
+  return (
+    <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 16 16">
+      <path d="M2.5 8h10m0 0-4-4m4 4-4 4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+    </svg>
+  );
+}
 
 export default async function Home() {
   const session = await getAuthSession();
 
+  // ✅ Fetch featured products from database
+  await connectDB();
+  const featuredProducts = await Product.find({ isFeatured: true })
+    .limit(3)
+    .select("name price images thumbnail slug")
+    .lean();
+
+  // Fallback products if no featured products exist
+  const products = featuredProducts.length > 0 ? featuredProducts : [];
+
   return (
-    <main className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* Animated Background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-          {/* Animated Blobs */}
-          <div className="absolute top-20 left-10 w-72 h-72 bg-indigo-300/30 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-300/30 rounded-full blur-3xl animate-pulse delay-1000"></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-300/20 rounded-full blur-3xl animate-pulse delay-500"></div>
-        </div>
-
-        {/* Floating Elements */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-20 left-1/4 text-4xl animate-float">
-            🚀
-          </div>
-          <div className="absolute top-40 right-1/4 text-5xl animate-float-delay">
-            💎
-          </div>
-          <div className="absolute bottom-40 left-1/3 text-3xl animate-float-delay-2">
-            ✨
-          </div>
-          <div className="absolute bottom-20 right-1/3 text-4xl animate-float">
-            🛒
-          </div>
-        </div>
-
-        {/* Main Content */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-100/80 backdrop-blur-sm rounded-full mb-8 border border-indigo-200/50">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-600 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600"></span>
+    <main className="min-h-screen overflow-hidden bg-white pt-24 text-gray-800 sm:pt-28">
+      <section className="mx-auto flex min-h-[calc(100vh-6rem)] max-w-[1440px] flex-col px-5 pb-7 sm:px-8 lg:px-12">
+        
+        {/* ===== TOP BAR: Contact + Language ===== */}
+        {/* <div className="hidden sm:flex items-center justify-between border-b border-gray-100 py-2.5 text-xs text-gray-400">
+          <div className="flex items-center gap-5">
+            <span className="flex items-center gap-1.5 hover:text-indigo-600 transition-colors cursor-pointer">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+              </svg>
+              +12 345 6789 0
             </span>
-            <span className="text-sm font-medium text-indigo-700">
-              🎉 New arrivals every week
+            <span className="flex items-center gap-1.5 hover:text-indigo-600 transition-colors cursor-pointer">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+              </svg>
+              support@nova.com
             </span>
           </div>
-
-          {/* Main Heading */}
-          <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold tracking-tight leading-[1.1]">
-            <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent bg-[length:200%] animate-gradient">
-              Discover Amazing
-            </span>
-            <br />
-            <span className="text-gray-800">Products Today</span>
-          </h1>
-
-          {/* Subtitle */}
-          <p className="mt-6 max-w-2xl mx-auto text-lg sm:text-xl text-gray-600 leading-relaxed">
-            Shop the latest trends with confidence. Quality products, fast delivery,
-            and unbeatable prices — all in one place.
-          </p>
-
-          {/* Stats */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-8 sm:gap-12">
-            <div className="flex items-center gap-3">
-              <span className="text-2xl font-bold text-indigo-600">50k+</span>
-              <span className="text-sm text-gray-500">Happy Customers</span>
-            </div>
-            <div className="hidden sm:block w-px h-8 bg-gray-200"></div>
-            <div className="flex items-center gap-3">
-              <span className="text-2xl font-bold text-indigo-600">10k+</span>
-              <span className="text-sm text-gray-500">Products</span>
-            </div>
-            <div className="hidden sm:block w-px h-8 bg-gray-200"></div>
-            <div className="flex items-center gap-3">
-              <span className="text-2xl font-bold text-indigo-600">4.9⭐</span>
-              <span className="text-sm text-gray-500">Average Rating</span>
-            </div>
+          <div className="flex items-center gap-3">
+            <button className="flex items-center gap-1 hover:text-indigo-600 transition-colors">
+              EN <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+            </button>
+            <span className="text-gray-300">|</span>
+            <button className="hover:text-indigo-600 transition-colors">ID</button>
           </div>
+        </div> */}
 
-          {/* CTA Buttons */}
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/shop"
-              className="group relative px-8 py-4 text-lg font-semibold text-white bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl hover:shadow-indigo-600/25 hover:-translate-y-1"
-            >
-              <span className="relative z-10 flex items-center gap-2">
-                Start Shopping
-                <svg
-                  className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  strokeWidth="2"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                </svg>
-              </span>
-              <span className="absolute inset-0 bg-gradient-to-r from-purple-600 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
-            </Link>
+        {/* ===== HERO GRID ===== */}
+        <div className="grid flex-1 items-center gap-8 py-6 lg:grid-cols-2 lg:gap-12 lg:py-10">
+          
+          {/* ===== LEFT CONTENT ===== */}
+          <div className="relative z-10 max-w-lg lg:pl-4">
+            {/* Badge */}
+            <div className="mb-5 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">
+              <span className="size-2 rounded-full bg-indigo-600 animate-pulse" />
+              ✦ Everyday essentials, elevated
+            </div>
 
-            {!session ? (
+            {/* Heading */}
+            <h1 className="text-5xl font-semibold leading-[0.9] tracking-[-0.06em] sm:text-6xl lg:text-7xl">
+              Technology for <br />
+              <span className="text-indigo-600">your</span> convenience.
+            </h1>
+
+            {/* Description */}
+            <p className="mt-5 max-w-sm text-sm leading-6 text-gray-500 sm:text-base">
+              Discover clever devices and considered essentials made to make your everyday feel effortless.
+            </p>
+
+            {/* CTA */}
+            <div className="mt-7 flex flex-wrap items-center gap-4">
               <Link
-                href="/signup"
-                className="px-8 py-4 text-lg font-semibold text-gray-700 bg-white/80 backdrop-blur-sm border-2 border-gray-200 rounded-2xl hover:border-indigo-600 hover:text-indigo-600 hover:bg-white transition-all duration-300"
+                href="/shop"
+                className="inline-flex min-h-11 items-center gap-4 rounded-sm bg-indigo-600 px-5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-opacity hover:opacity-85"
               >
-                Create Account
+                Shop now <ArrowRight />
               </Link>
+              <Link
+                href="/shop?category=Electronics"
+                className="group inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray-700 hover:text-indigo-600 transition-colors"
+              >
+                View electronics
+                <span className="h-px w-5 bg-indigo-600 transition-all group-hover:w-8" />
+              </Link>
+            </div>
+
+            {/* ===== POPULAR SEARCH TAGS ===== */}
+            <div className="mt-8">
+              <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-gray-400 mb-2.5">
+                Popular Search
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {['Computer Set', 'Laptops & Tablets', 'Phone & Accessories', 'Printer', 'Video, Audio, TV', 'Home Appliance'].map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/shop?search=${encodeURIComponent(tag)}`}
+                    className="px-3 py-1 text-xs text-gray-500 border border-gray-200 rounded-full hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/50 transition-all duration-200"
+                  >
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Trust Badges */}
+            <div className="mt-8 grid max-w-sm grid-cols-3 border-t border-gray-100 pt-4 text-[10px] uppercase leading-4 tracking-[0.12em] text-gray-400">
+              <span>Fast<br />delivery</span>
+              <span className="border-l border-gray-100 pl-3">Secure<br />checkout</span>
+              <span className="border-l border-gray-100 pl-3">Curated<br />quality</span>
+            </div>
+          </div>
+
+          {/* ===== RIGHT COLUMN ===== */}
+          <div className="space-y-4">
+            {/* Hero Image */}
+            <div className="relative min-h-[15rem] sm:min-h-[18rem] lg:min-h-[22rem]">
+              <div className="absolute inset-x-0 top-1/2 h-[80%] -translate-y-1/2 bg-indigo-50/60" />
+              <div className="absolute left-3 top-3 z-10 flex size-14 items-center justify-center rounded-full border border-indigo-600/40 text-center text-[8px] font-semibold uppercase leading-3 tracking-[0.08em] text-indigo-600 sm:left-5 sm:top-5 sm:size-18 sm:text-[9px]">
+                Smart<br />living
+              </div>
+              <div className="relative z-[1] flex h-full items-center justify-center overflow-hidden rounded-xl">
+                <img
+                  src={heroImage}
+                  alt="Nova electronics storefront"
+                  className="h-full w-full object-cover object-center"
+                />
+              </div>
+            </div>
+
+            {/* ===== FEATURED PRODUCT CARDS ===== */}
+          {/* ===== FEATURED PRODUCT CARDS ===== */}
+{products.length > 0 && (
+  <div className="grid grid-cols-3 gap-3">
+    {products.map((product) => {
+      const productId = product._id || product.id;
+      const thumbnail = product.thumbnail || product.images?.[0] || null;
+      const price = product.price || 0;
+
+      return (
+        <Link
+          key={productId}
+          href={`/product/${productId}`}
+          className="bg-white border border-gray-100 rounded-xl p-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group block"
+        >
+          {/* ✅ Product Image - Now showing full image */}
+          <div className="w-full h-20 bg-gray-50 rounded-lg overflow-hidden mb-2 group-hover:scale-105 transition-transform duration-300">
+            {thumbnail ? (
+              <img
+                src={thumbnail}
+                alt={product.name}
+                className="w-full h-full object-contain"
+              />
             ) : (
-              <Link
-                href="/wishlist"
-                className="px-8 py-4 text-lg font-semibold text-gray-700 bg-white/80 backdrop-blur-sm border-2 border-gray-200 rounded-2xl hover:border-indigo-600 hover:text-indigo-600 hover:bg-white transition-all duration-300 flex items-center gap-2"
-              >
-                <span>❤️</span>
-                My Wishlist
-              </Link>
+              <div className="w-full h-full flex items-center justify-center text-3xl bg-indigo-50/50">
+                📦
+              </div>
             )}
           </div>
+          
+          {/* Product Name */}
+          <h4 className="text-xs font-medium text-gray-800 truncate group-hover:text-indigo-600 transition-colors">
+            {product.name}
+          </h4>
+          
+          {/* Price */}
+          <p className="text-sm font-bold text-indigo-600">
+            ${price.toFixed(2)}
+          </p>
 
-          {/* Trust Badges */}
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-400">
-            <div className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
-              Secure Payments
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
-              Free Shipping
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
-              24/7 Support
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-green-500">✓</span>
-              30-Day Returns
-            </div>
+          {/* View Details Link */}
+          <div className="mt-1 text-[10px] font-medium text-gray-400 group-hover:text-indigo-600 transition-colors flex items-center gap-1">
+            View details →
           </div>
+        </Link>
+      );
+    })}
+  </div>
+)}
+            {/* Fallback when no featured products exist */}
+            {products.length === 0 && (
+              <div className="grid grid-cols-3 gap-3">
+                {['Electronics', 'Fashion', 'Books'].map((category) => (
+                  <Link
+                    key={category}
+                    href={`/shop?category=${category}`}
+                    className="bg-white border border-gray-100 rounded-xl p-3.5 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group block text-center"
+                  >
+                    <div className="w-full h-14 bg-gray-50 rounded-lg flex items-center justify-center text-3xl mb-2 group-hover:scale-105 transition-transform">
+                      {category === 'Electronics' && '💻'}
+                      {category === 'Fashion' && '👕'}
+                      {category === 'Books' && '📚'}
+                    </div>
+                    <h4 className="text-xs font-medium text-gray-800 group-hover:text-indigo-600 transition-colors">
+                      {category}
+                    </h4>
+                    <p className="text-[10px] text-gray-400 mt-0.5">Shop now →</p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ===== BOTTOM BAR ===== */}
+        <div className="flex items-center justify-between border-t border-gray-100 pt-3.5 text-[10px] font-medium uppercase tracking-[0.18em] text-gray-400 sm:text-xs">
+          <span>Nova / Minimal technology</span>
+          <span className="text-indigo-600">✦</span>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="relative py-20 bg-white/50 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="text-center p-6 rounded-2xl hover:bg-indigo-50/50 transition-all duration-300 group">
-              <div className="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">🛒</div>
-              <h3 className="text-lg font-bold text-gray-800 mb-2">Wide Selection</h3>
-              <p className="text-gray-500 text-sm">Thousands of products across multiple categories</p>
-            </div>
-            <div className="text-center p-6 rounded-2xl hover:bg-purple-50/50 transition-all duration-300 group">
-              <div className="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">🚀</div>
-              <h3 className="text-lg font-bold text-gray-800 mb-2">Fast Delivery</h3>
-              <p className="text-gray-500 text-sm">Quick shipping to your doorstep</p>
-            </div>
-            <div className="text-center p-6 rounded-2xl hover:bg-blue-50/50 transition-all duration-300 group">
-              <div className="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">💳</div>
-              <h3 className="text-lg font-bold text-gray-800 mb-2">Secure Payments</h3>
-              <p className="text-gray-500 text-sm">Safe and secure checkout process</p>
-            </div>
-            <div className="text-center p-6 rounded-2xl hover:bg-pink-50/50 transition-all duration-300 group">
-              <div className="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">❤️</div>
-              <h3 className="text-lg font-bold text-gray-800 mb-2">24/7 Support</h3>
-              <p className="text-gray-500 text-sm">We're here to help anytime</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CategoryShowcase/>
+      <FeaturedProducts/>
+      <SpecialOffers/>
+      <BrandHighlights/>
+      <Testimonials/>
     </main>
   );
 }
