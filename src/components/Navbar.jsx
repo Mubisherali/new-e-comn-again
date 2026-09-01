@@ -91,7 +91,9 @@ export default function Navbar() {
     const delayDebounceFn = setTimeout(async () => {
       setSearchLoading(true);
       try {
-        const response = await fetch(`/api/products?search=${encodeURIComponent(searchQuery)}&limit=5`);
+        const response = await fetch(
+          `/api/products?search=${encodeURIComponent(searchQuery)}&limit=5`
+        );
         const data = await response.json();
         if (data.success) {
           setSearchResults(data.products || []);
@@ -110,6 +112,7 @@ export default function Navbar() {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      // ✅ Navigate to shop with search query
       router.push(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
       setIsSearchOpen(false);
       setIsSearchExpanded(false);
@@ -117,8 +120,10 @@ export default function Navbar() {
     }
   };
 
+  // ✅ Handle product click - Navigate to shop with search query
   const handleResultClick = (productId) => {
-    router.push(`/product/${productId}`);
+    // ✅ Navigate to shop with search query instead of product detail
+    router.push(`/shop?search=${encodeURIComponent(searchQuery)}`);
     setIsSearchOpen(false);
     setIsSearchExpanded(false);
     setSearchQuery('');
@@ -138,6 +143,16 @@ export default function Navbar() {
   const userName = user?.name || '';
   const userRole = user?.role || '';
   const userInitial = userName?.charAt(0)?.toUpperCase() || 'U';
+
+  const getHighlightedText = (text, query) => {
+    if (!query || !text) return text;
+    const regex = new RegExp(`(${query})`, 'gi');
+    return text.split(regex).map((part, i) => 
+      regex.test(part) ? (
+        <span key={i} className="bg-yellow-200/60 font-medium">{part}</span>
+      ) : part
+    );
+  };
 
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
@@ -199,33 +214,35 @@ export default function Navbar() {
             {isSearchExpanded ? (
               <div className="relative w-full">
                 <form onSubmit={handleSearchSubmit} className="relative">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input
                     id="searchInput"
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products, categories..."
-                    className="w-full px-4 py-2 pl-10 text-sm bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all duration-200"
+                    placeholder="Search products, categories, or descriptions..."
+                    className="w-full pl-10 pr-28 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all duration-200"
                     onFocus={() => searchQuery.length >= 2 && setIsSearchOpen(true)}
                   />
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <button
-                    type="submit"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 text-xs font-medium text-white bg-indigo-600 rounded-full hover:bg-indigo-700 transition-colors"
-                  >
-                    Search
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsSearchExpanded(false);
-                      setIsSearchOpen(false);
-                      setSearchQuery('');
-                    }}
-                    className="absolute right-20 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSearchExpanded(false);
+                        setIsSearchOpen(false);
+                        setSearchQuery('');
+                      }}
+                      className="p-1.5 text-gray-400 hover:text-gray-600 transition-colors rounded-full hover:bg-gray-100"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-full hover:bg-indigo-700 transition-colors"
+                    >
+                      Search
+                    </button>
+                  </div>
                 </form>
 
                 {/* Search Results Dropdown */}
@@ -267,16 +284,18 @@ export default function Navbar() {
                               )}
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-gray-800 truncate">
-                                  {product.name}
+                                  {getHighlightedText(product.name, searchQuery)}
                                 </p>
-                                <p className="text-xs text-gray-500">
-                                  {product.category} • ${price.toFixed(2)}
-                                </p>
+                                <div className="flex items-center gap-2 text-xs text-gray-500">
+                                  <span>{product.category}</span>
+                                  <span>• ${price.toFixed(2)}</span>
+                                </div>
                               </div>
                               <ArrowRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
                             </button>
                           );
                         })}
+                        {/* ✅ View All Results - Goes to Shop with search */}
                         <button
                           onClick={() => {
                             router.push(`/shop?search=${encodeURIComponent(searchQuery)}`);

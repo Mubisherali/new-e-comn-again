@@ -9,13 +9,18 @@ import Product from "@/models/Product";
 import Link from "next/link";
 
 // Hero image (replace with your own)
-const heroImage =
-  "https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=1200&h=800&fit=crop&crop=center";
-
+const heroVideo =
+  "/From Klickpin.com- Stylish DIY Party Decor Youll Wish You Tried Sooner-pin-id-71213237852994997.mp4"
 function ArrowRight() {
   return (
     <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 16 16">
-      <path d="M2.5 8h10m0 0-4-4m4 4-4 4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+      <path
+        d="M2.5 8h10m0 0-4-4m4 4-4 4"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
     </svg>
   );
 }
@@ -36,7 +41,6 @@ export default async function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-white pt-24 text-gray-800 sm:pt-28">
       <section className="mx-auto flex min-h-[calc(100vh-6rem)] max-w-[1440px] flex-col px-5 pb-7 sm:px-8 lg:px-12">
-        
         {/* ===== TOP BAR: Contact + Language ===== */}
         {/* <div className="hidden sm:flex items-center justify-between border-b border-gray-100 py-2.5 text-xs text-gray-400">
           <div className="flex items-center gap-5">
@@ -64,7 +68,6 @@ export default async function Home() {
 
         {/* ===== HERO GRID ===== */}
         <div className="grid flex-1 items-center gap-8 py-6 lg:grid-cols-2 lg:gap-12 lg:py-10">
-          
           {/* ===== LEFT CONTENT ===== */}
           <div className="relative z-10 max-w-lg lg:pl-4">
             {/* Badge */}
@@ -81,7 +84,8 @@ export default async function Home() {
 
             {/* Description */}
             <p className="mt-5 max-w-sm text-sm leading-6 text-gray-500 sm:text-base">
-              Discover clever devices and considered essentials made to make your everyday feel effortless.
+              Discover clever devices and considered essentials made to make
+              your everyday feel effortless.
             </p>
 
             {/* CTA */}
@@ -107,7 +111,14 @@ export default async function Home() {
                 Popular Search
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {['Computer Set', 'Laptops & Tablets', 'Phone & Accessories', 'Printer', 'Video, Audio, TV', 'Home Appliance'].map((tag) => (
+                {[
+                  "Computer Set",
+                  "Laptops & Tablets",
+                  "Phone & Accessories",
+                  "Printer",
+                  "Video, Audio, TV",
+                  "Home Appliance",
+                ].map((tag) => (
                   <Link
                     key={tag}
                     href={`/shop?search=${encodeURIComponent(tag)}`}
@@ -121,9 +132,21 @@ export default async function Home() {
 
             {/* Trust Badges */}
             <div className="mt-8 grid max-w-sm grid-cols-3 border-t border-gray-100 pt-4 text-[10px] uppercase leading-4 tracking-[0.12em] text-gray-400">
-              <span>Fast<br />delivery</span>
-              <span className="border-l border-gray-100 pl-3">Secure<br />checkout</span>
-              <span className="border-l border-gray-100 pl-3">Curated<br />quality</span>
+              <span>
+                Fast
+                <br />
+                delivery
+              </span>
+              <span className="border-l border-gray-100 pl-3">
+                Secure
+                <br />
+                checkout
+              </span>
+              <span className="border-l border-gray-100 pl-3">
+                Curated
+                <br />
+                quality
+              </span>
             </div>
           </div>
 
@@ -133,84 +156,92 @@ export default async function Home() {
             <div className="relative min-h-[15rem] sm:min-h-[18rem] lg:min-h-[22rem]">
               <div className="absolute inset-x-0 top-1/2 h-[80%] -translate-y-1/2 bg-indigo-50/60" />
               <div className="absolute left-3 top-3 z-10 flex size-14 items-center justify-center rounded-full border border-indigo-600/40 text-center text-[8px] font-semibold uppercase leading-3 tracking-[0.08em] text-indigo-600 sm:left-5 sm:top-5 sm:size-18 sm:text-[9px]">
-                Smart<br />living
+                Smart
+                <br />
+                living
               </div>
               <div className="relative z-[1] flex h-full items-center justify-center overflow-hidden rounded-xl">
-                <img
-                  src={heroImage}
+                <video
+                  src={heroVideo}
                   alt="Nova electronics storefront"
                   className="h-full w-full object-cover object-center"
+                  muted
+                  loop
+                  autoPlay
                 />
               </div>
             </div>
 
             {/* ===== FEATURED PRODUCT CARDS ===== */}
-          {/* ===== FEATURED PRODUCT CARDS ===== */}
-{products.length > 0 && (
-  <div className="grid grid-cols-3 gap-3">
-    {products.map((product) => {
-      const productId = product._id || product.id;
-      const thumbnail = product.thumbnail || product.images?.[0] || null;
-      const price = product.price || 0;
+            {/* ===== FEATURED PRODUCT CARDS ===== */}
+            {products.length > 0 && (
+              <div className="grid grid-cols-3 gap-3">
+                {products.map((product) => {
+                  const productId = product._id || product.id;
+                  const thumbnail =
+                    product.thumbnail || product.images?.[0] || null;
+                  const price = product.price || 0;
 
-      return (
-        <Link
-          key={productId}
-          href={`/product/${productId}`}
-          className="bg-white border border-gray-100 rounded-xl p-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group block"
-        >
-          {/* ✅ Product Image - Now showing full image */}
-          <div className="w-full h-20 bg-gray-50 rounded-lg overflow-hidden mb-2 group-hover:scale-105 transition-transform duration-300">
-            {thumbnail ? (
-              <img
-                src={thumbnail}
-                alt={product.name}
-                className="w-full h-full object-contain"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-3xl bg-indigo-50/50">
-                📦
+                  return (
+                    <Link
+                      key={productId}
+                      href={`/product/${productId}`}
+                      className="bg-white border border-gray-100 rounded-xl p-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group block"
+                    >
+                      {/* ✅ Product Image - Now showing full image */}
+                      <div className="w-full h-20 bg-gray-50 rounded-lg overflow-hidden mb-2 group-hover:scale-105 transition-transform duration-300">
+                        {thumbnail ? (
+                          <img
+                            src={thumbnail}
+                            alt={product.name}
+                            className="w-full h-full object-contain"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-3xl bg-indigo-50/50">
+                            📦
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Product Name */}
+                      <h4 className="text-xs font-medium text-gray-800 truncate group-hover:text-indigo-600 transition-colors">
+                        {product.name}
+                      </h4>
+
+                      {/* Price */}
+                      <p className="text-sm font-bold text-indigo-600">
+                        ${price.toFixed(2)}
+                      </p>
+
+                      {/* View Details Link */}
+                      <div className="mt-1 text-[10px] font-medium text-gray-400 group-hover:text-indigo-600 transition-colors flex items-center gap-1">
+                        View details →
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             )}
-          </div>
-          
-          {/* Product Name */}
-          <h4 className="text-xs font-medium text-gray-800 truncate group-hover:text-indigo-600 transition-colors">
-            {product.name}
-          </h4>
-          
-          {/* Price */}
-          <p className="text-sm font-bold text-indigo-600">
-            ${price.toFixed(2)}
-          </p>
-
-          {/* View Details Link */}
-          <div className="mt-1 text-[10px] font-medium text-gray-400 group-hover:text-indigo-600 transition-colors flex items-center gap-1">
-            View details →
-          </div>
-        </Link>
-      );
-    })}
-  </div>
-)}
             {/* Fallback when no featured products exist */}
             {products.length === 0 && (
               <div className="grid grid-cols-3 gap-3">
-                {['Electronics', 'Fashion', 'Books'].map((category) => (
+                {["Electronics", "Fashion", "Books"].map((category) => (
                   <Link
                     key={category}
                     href={`/shop?category=${category}`}
                     className="bg-white border border-gray-100 rounded-xl p-3.5 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group block text-center"
                   >
                     <div className="w-full h-14 bg-gray-50 rounded-lg flex items-center justify-center text-3xl mb-2 group-hover:scale-105 transition-transform">
-                      {category === 'Electronics' && '💻'}
-                      {category === 'Fashion' && '👕'}
-                      {category === 'Books' && '📚'}
+                      {category === "Electronics" && "💻"}
+                      {category === "Fashion" && "👕"}
+                      {category === "Books" && "📚"}
                     </div>
                     <h4 className="text-xs font-medium text-gray-800 group-hover:text-indigo-600 transition-colors">
                       {category}
                     </h4>
-                    <p className="text-[10px] text-gray-400 mt-0.5">Shop now →</p>
+                    <p className="text-[10px] text-gray-400 mt-0.5">
+                      Shop now →
+                    </p>
                   </Link>
                 ))}
               </div>
@@ -225,11 +256,11 @@ export default async function Home() {
         </div>
       </section>
 
-      <CategoryShowcase/>
-      <FeaturedProducts/>
-      <SpecialOffers/>
-      <BrandHighlights/>
-      <Testimonials/>
+      <CategoryShowcase />
+      <FeaturedProducts />
+      <SpecialOffers />
+      <BrandHighlights />
+      <Testimonials />
     </main>
   );
 }

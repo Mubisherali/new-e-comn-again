@@ -5,7 +5,7 @@ import Product from "@/models/Product";
 import cloudinary from "@/lib/cloudinary";
 
 // ============================================
-// POST: Create new product with variants (Admin only)
+// POST: Create new product (Admin only)
 // ============================================
 export async function POST(req) {
   try {
@@ -37,9 +37,11 @@ export async function POST(req) {
       category,
       thumbnail,
       gallery,
+      productType,
+      price,
+      stock,
       attributes,
       variants,
-      defaultVariant,
       discount,
       isFeatured,
       tags,
@@ -56,14 +58,47 @@ export async function POST(req) {
       );
     }
 
-    if (!variants || variants.length === 0) {
-      return Response.json(
-        {
-          success: false,
-          message: "At least one variant is required",
-        },
-        { status: 400 }
-      );
+    // ✅ Validate based on product type
+    if (productType === "simple" || !productType) {
+      if (price === undefined || price === null || stock === undefined || stock === null) {
+        return Response.json(
+          {
+            success: false,
+            message: "Price and stock are required for simple products",
+          },
+          { status: 400 }
+        );
+      }
+      if (parseFloat(price) < 0) {
+        return Response.json(
+          {
+            success: false,
+            message: "Price cannot be negative",
+          },
+          { status: 400 }
+        );
+      }
+      if (parseInt(stock) < 0) {
+        return Response.json(
+          {
+            success: false,
+            message: "Stock cannot be negative",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (productType === "variant") {
+      if (!variants || variants.length === 0) {
+        return Response.json(
+          {
+            success: false,
+            message: "At least one variant is required for variant products",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     await connectDB();
@@ -84,50 +119,73 @@ export async function POST(req) {
       }
     }
 
-    // Process variants
-    const processedVariants = [];
-    for (const variant of variants) {
-      let variantImages = [];
-      if (variant.images && variant.images.length > 0) {
-        for (const image of variant.images) {
-          const result = await cloudinary.uploader.upload(image, {
-            folder: "ecommerce/products/variants",
-          });
-          variantImages.push(result.secure_url);
-        }
-      }
-
-      processedVariants.push({
-        attributes: variant.attributes || {},
-        price: variant.price,
-        stock: variant.stock || 0,
-        sku: variant.sku || "",
-        images: variantImages,
-      });
-    }
-
-    // Calculate price range from variants
-    const prices = processedVariants.map((v) => v.price);
-    const minPrice = Math.min(...prices);
-    const maxPrice = Math.max(...prices);
-
-    // Create product
-    const product = await Product.create({
+    // ✅ Build product data
+    let productData = {
       name,
       description,
       category,
       thumbnail: thumbnailResult.secure_url,
       gallery: galleryUrls,
-      attributes: attributes || {},
-      variants: processedVariants,
-      defaultVariant: defaultVariant || 0,
-      minPrice,
-      maxPrice,
+      productType: productType || "simple",
       discount: discount || 0,
       isFeatured: isFeatured || false,
       tags: tags || [],
       createdBy: session.user.id,
-    });
+    };
+
+    // ✅ Handle Simple Product
+    if (productType === "simple" || !productType) {
+      const productPrice = parseFloat(price);
+      const productStock = parseInt(stock);
+
+      productData.price = productPrice;
+      productData.stock = productStock;
+      productData.minPrice = productPrice;
+      productData.maxPrice = productPrice;
+      productData.attributes = {};
+      productData.variants = [];
+    }
+
+    // ✅ Handle Variant Product
+    else if (productType === "variant") {
+      // Process variants
+      const processedVariants = [];
+      for (const variant of variants) {
+        let variantImages = [];
+        if (variant.images && variant.images.length > 0) {
+          for (const image of variant.images) {
+            const result = await cloudinary.uploader.upload(image, {
+              folder: "ecommerce/products/variants",
+            });
+            variantImages.push(result.secure_url);
+          }
+        }
+
+        processedVariants.push({
+          attributes: variant.attributes || {},
+          price: parseFloat(variant.price) || 0,
+          stock: parseInt(variant.stock) || 0,
+          sku: variant.sku || "",
+          images: variantImages,
+        });
+      }
+
+      // Calculate price range from variants
+      const prices = processedVariants.map((v) => v.price);
+      const minPrice = Math.min(...prices);
+      const maxPrice = Math.max(...prices);
+
+      productData.attributes = attributes || {};
+      productData.variants = processedVariants;
+      productData.minPrice = minPrice;
+      productData.maxPrice = maxPrice;
+      // ✅ Clear simple fields
+      productData.price = undefined;
+      productData.stock = undefined;
+    }
+
+    // Create product
+    const product = await Product.create(productData);
 
     return Response.json(
       {
@@ -152,9 +210,6 @@ export async function POST(req) {
 // ============================================
 // GET: Fetch all products with filters
 // ============================================
-// ============================================
-// GET: Fetch all products with filters
-// ============================================
 export async function GET(request) {
   try {
     await connectDB();
@@ -173,6 +228,7 @@ export async function GET(request) {
         { name: { $regex: search, $options: "i" } },
         { description: { $regex: search, $options: "i" } },
         { tags: { $regex: search, $options: "i" } },
+        { category: { $regex: search, $options: "i" } },
       ];
     }
 
@@ -207,7 +263,9 @@ export async function GET(request) {
 
     let query = Product.find(filter)
       .sort(sortOption)
-      .select("name thumbnail minPrice maxPrice category discount isFeatured variants"); // ✅ Include variants
+      .select(
+        "name thumbnail minPrice maxPrice category discount isFeatured variants price stock productType totalStock"
+      );
 
     if (limit > 0) {
       query = query.limit(limit);
@@ -215,19 +273,31 @@ export async function GET(request) {
 
     const products = await query;
 
-    // ✅ Transform products to include total stock
+    // ✅ Transform products for consistent frontend display
     const transformedProducts = products.map((product) => {
       const productObj = product.toObject();
-      
-      // Calculate total stock from variants
+
+      // ✅ Calculate total stock based on product type
       let totalStock = 0;
-      if (productObj.variants && productObj.variants.length > 0) {
-        totalStock = productObj.variants.reduce((sum, variant) => sum + (variant.stock || 0), 0);
+      if (productObj.productType === "variant" && productObj.variants?.length > 0) {
+        totalStock = productObj.variants.reduce(
+          (sum, variant) => sum + (variant.stock || 0),
+          0
+        );
+      } else if (productObj.productType === "simple") {
+        totalStock = productObj.stock || 0;
       }
-      
+
+      // ✅ Determine display price
+      let displayPrice = productObj.minPrice || 0;
+      if (productObj.productType === "simple") {
+        displayPrice = productObj.price || 0;
+      }
+
       return {
         ...productObj,
-        totalStock, // ✅ Add total stock to response
+        totalStock,
+        displayPrice,
       };
     });
 

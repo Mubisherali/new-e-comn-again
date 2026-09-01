@@ -23,11 +23,10 @@ export async function GET(request, { params }) {
 
     await connectDB();
 
-    const product = await Product.findById(id)
-      .populate({
-        path: "createdBy",
-        select: "name email",
-      });
+    const product = await Product.findById(id).populate({
+      path: "createdBy",
+      select: "name email",
+    });
 
     if (!product) {
       return Response.json(
@@ -39,9 +38,59 @@ export async function GET(request, { params }) {
       );
     }
 
+    // ✅ Convert Mongoose document to plain object with proper Map handling
+    const productObj = product.toObject({
+      getters: true,
+      virtuals: true,
+    });
+
+    // ✅ Convert attributes Map to plain object
+    if (productObj.attributes) {
+      const attrs = productObj.attributes;
+      if (typeof attrs === 'object' && attrs !== null) {
+        // If it's a Map, convert to object
+        if (attrs instanceof Map) {
+          productObj.attributes = Object.fromEntries(attrs);
+        }
+      }
+    }
+
+    // ✅ Convert variants and their attributes Maps
+    if (productObj.variants && productObj.variants.length > 0) {
+      productObj.variants = productObj.variants.map((variant) => {
+        const variantObj = { ...variant };
+        
+        // Convert variant attributes Map to plain object
+        if (variantObj.attributes) {
+          const attrs = variantObj.attributes;
+          if (typeof attrs === 'object' && attrs !== null) {
+            if (attrs instanceof Map) {
+              variantObj.attributes = Object.fromEntries(attrs);
+            }
+          }
+        }
+        
+        return variantObj;
+      });
+    }
+
+    // Calculate total stock based on product type
+    let totalStock = 0;
+    if (productObj.productType === "variant" && productObj.variants?.length > 0) {
+      totalStock = productObj.variants.reduce(
+        (sum, variant) => sum + (variant.stock || 0),
+        0
+      );
+    } else if (productObj.productType === "simple") {
+      totalStock = productObj.stock || 0;
+    }
+
     return Response.json({
       success: true,
-      product,
+      product: {
+        ...productObj,
+        totalStock,
+      },
     });
   } catch (error) {
     console.error("Get product error:", error);
@@ -116,6 +165,9 @@ export async function PUT(request, { params }) {
       "category",
       "thumbnail",
       "gallery",
+      "productType",
+      "price",
+      "stock",
       "attributes",
       "variants",
       "defaultVariant",
@@ -156,11 +208,21 @@ export async function PUT(request, { params }) {
       filteredUpdates.gallery = galleryUrls;
     }
 
-    // Recalculate price range if variants changed
-    if (filteredUpdates.variants) {
+    // Handle product type changes
+    if (filteredUpdates.productType === "simple") {
+      if (filteredUpdates.price !== undefined) {
+        const price = parseFloat(filteredUpdates.price);
+        filteredUpdates.minPrice = price;
+        filteredUpdates.maxPrice = price;
+      }
+      filteredUpdates.variants = [];
+      filteredUpdates.attributes = {};
+    } else if (filteredUpdates.productType === "variant" && filteredUpdates.variants) {
       const prices = filteredUpdates.variants.map((v) => v.price);
       filteredUpdates.minPrice = Math.min(...prices);
       filteredUpdates.maxPrice = Math.max(...prices);
+      filteredUpdates.price = undefined;
+      filteredUpdates.stock = undefined;
     }
 
     const updatedProduct = await Product.findByIdAndUpdate(
@@ -169,10 +231,42 @@ export async function PUT(request, { params }) {
       { new: true, runValidators: true }
     );
 
+    // ✅ Convert the updated product to plain object with proper Map handling
+    const updatedObj = updatedProduct.toObject({
+      getters: true,
+      virtuals: true,
+    });
+
+    // Convert attributes Map to plain object
+    if (updatedObj.attributes) {
+      const attrs = updatedObj.attributes;
+      if (typeof attrs === 'object' && attrs !== null) {
+        if (attrs instanceof Map) {
+          updatedObj.attributes = Object.fromEntries(attrs);
+        }
+      }
+    }
+
+    // Convert variants and their attributes Maps
+    if (updatedObj.variants && updatedObj.variants.length > 0) {
+      updatedObj.variants = updatedObj.variants.map((variant) => {
+        const variantObj = { ...variant };
+        if (variantObj.attributes) {
+          const attrs = variantObj.attributes;
+          if (typeof attrs === 'object' && attrs !== null) {
+            if (attrs instanceof Map) {
+              variantObj.attributes = Object.fromEntries(attrs);
+            }
+          }
+        }
+        return variantObj;
+      });
+    }
+
     return Response.json({
       success: true,
       message: "Product updated successfully",
-      product: updatedProduct,
+      product: updatedObj,
     });
   } catch (error) {
     console.error("Update product error:", error);

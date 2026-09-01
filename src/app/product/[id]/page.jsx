@@ -24,7 +24,6 @@ export default function ProductDetailsPage() {
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
   const imageRef = useRef(null);
-  const zoomRef = useRef(null);
 
   // Fetch product details
   useEffect(() => {
@@ -48,11 +47,16 @@ export default function ProductDetailsPage() {
       const data = await response.json();
 
       if (data.success) {
-        setProduct(data.product);
-        if (data.product.variants && data.product.variants.length > 0) {
-          setSelectedVariant(data.product.variants[0]);
+        const productData = data.product;
+        setProduct(productData);
+
+        if (productData.productType === 'variant' && productData.variants?.length > 0) {
+          setSelectedVariant(productData.variants[0]);
+        } else if (productData.productType === 'simple') {
+          setSelectedVariant(null);
         }
-        fetchRelatedProducts(data.product.category, data.product._id || data.product.id);
+
+        fetchRelatedProducts(productData.category, productData._id || productData.id);
       } else {
         setError(data.message || 'Product not found');
       }
@@ -130,13 +134,13 @@ export default function ProductDetailsPage() {
     setQuantity(1);
   };
 
- const handleAddToCart = async () => {
+  const handleAddToCart = async () => {
     if (status === 'unauthenticated') {
       alert('Please login to add items to cart');
       return;
     }
 
-    if (!selectedVariant) {
+    if (product.productType === 'variant' && !selectedVariant) {
       alert('Please select a variant');
       return;
     }
@@ -146,7 +150,11 @@ export default function ProductDetailsPage() {
 
     try {
       const productId = product._id || product.id;
-      const variant = selectedVariant.attributes || {};
+      
+      let variant = {};
+      if (product.productType === 'variant') {
+        variant = selectedVariant?.attributes || {};
+      }
       
       const success = await addToCart(productId, variant, quantity);
       
@@ -166,10 +174,12 @@ export default function ProductDetailsPage() {
 
   // Image navigation
   const nextImage = () => {
+    const images = getAllImages();
     setSelectedImage((prev) => (prev + 1) % images.length);
   };
 
   const prevImage = () => {
+    const images = getAllImages();
     setSelectedImage((prev) => (prev - 1 + images.length) % images.length);
   };
 
@@ -184,13 +194,8 @@ export default function ProductDetailsPage() {
     setZoomPosition({ x, y });
   };
 
-  const handleMouseEnter = () => {
-    setIsZoomed(true);
-  };
-
-  const handleMouseLeave = () => {
-    setIsZoomed(false);
-  };
+  const handleMouseEnter = () => setIsZoomed(true);
+  const handleMouseLeave = () => setIsZoomed(false);
 
   // Get all images
   const getAllImages = () => {
@@ -200,6 +205,53 @@ export default function ProductDetailsPage() {
       images.push(...product.gallery);
     }
     return images;
+  };
+
+  // ✅ Helper to get variant display name - FIXED
+  const getVariantDisplayName = (variant) => {
+    if (!variant?.attributes) return null;
+    
+    // ✅ Handle Mongoose Map
+    let attrs = variant.attributes;
+    if (attrs && typeof attrs === 'object' && attrs.toObject) {
+      attrs = attrs.toObject();
+    }
+    // Handle plain object
+    if (attrs && typeof attrs === 'object' && !Array.isArray(attrs)) {
+      const values = Object.values(attrs);
+      return values.length > 0 ? values.join(' / ') : null;
+    }
+    return null;
+  };
+
+  // ✅ Helper to get attribute keys - FIXED
+  const getAttributeKeys = () => {
+    if (!product?.variants?.length) return [];
+    const firstVariant = product.variants[0];
+    if (!firstVariant?.attributes) return [];
+    
+    let attrs = firstVariant.attributes;
+    if (attrs && typeof attrs === 'object' && attrs.toObject) {
+      attrs = attrs.toObject();
+    }
+    if (attrs && typeof attrs === 'object' && !Array.isArray(attrs)) {
+      return Object.keys(attrs);
+    }
+    return [];
+  };
+
+  // ✅ Helper to get attribute value from variant - FIXED
+  const getAttributeValue = (variant, key) => {
+    if (!variant?.attributes) return 'N/A';
+    
+    let attrs = variant.attributes;
+    if (attrs && typeof attrs === 'object' && attrs.toObject) {
+      attrs = attrs.toObject();
+    }
+    if (attrs && typeof attrs === 'object' && !Array.isArray(attrs)) {
+      return attrs[key] || 'N/A';
+    }
+    return 'N/A';
   };
 
   if (loading) {
@@ -224,12 +276,26 @@ export default function ProductDetailsPage() {
   const productId = product._id || product.id;
   const isInWishlist = wishlist.includes(productId);
   const images = getAllImages();
-  const currentPrice = selectedVariant?.price || product.minPrice || 0;
-  const currentStock = selectedVariant?.stock || 0;
 
-  const attributeKeys = product.variants && product.variants.length > 0 
-    ? Object.keys(product.variants[0].attributes || {}) 
-    : [];
+  let currentPrice = 0;
+  let currentStock = 0;
+  let isVariantProduct = product.productType === 'variant';
+
+  if (isVariantProduct) {
+    if (selectedVariant) {
+      currentPrice = selectedVariant.price || 0;
+      currentStock = selectedVariant.stock || 0;
+    } else {
+      currentPrice = product.minPrice || 0;
+      currentStock = 0;
+    }
+  } else {
+    currentPrice = product.price || 0;
+    currentStock = product.stock || 0;
+  }
+
+  // ✅ Get attribute keys from first variant
+  const attributeKeys = getAttributeKeys();
 
   return (
     <div style={{ maxWidth: '1200px', margin: '40px auto', padding: '20px' }}>
@@ -240,7 +306,7 @@ export default function ProductDetailsPage() {
 
       {/* Product Main Section */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '40px', marginBottom: '40px' }}>
-        {/* Images with Zoom and Navigation */}
+        {/* Images */}
         <div>
           <div 
             style={{ 
@@ -250,7 +316,6 @@ export default function ProductDetailsPage() {
               border: '1px solid #eee',
             }}
           >
-            {/* Main Image */}
             <div
               ref={imageRef}
               onMouseMove={handleMouseMove}
@@ -273,10 +338,9 @@ export default function ProductDetailsPage() {
               )}
             </div>
 
-            {/* ✅ Zoom Lens */}
+            {/* Zoom Lens */}
             {isZoomed && images.length > 0 && (
               <div
-                ref={zoomRef}
                 style={{
                   position: 'absolute',
                   top: 0,
@@ -295,7 +359,7 @@ export default function ProductDetailsPage() {
               />
             )}
 
-            {/* ✅ Navigation Arrows */}
+            {/* Navigation Arrows */}
             {images.length > 1 && (
               <>
                 <button
@@ -318,14 +382,6 @@ export default function ProductDetailsPage() {
                     boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
                     transition: 'all 0.2s ease',
                     zIndex: 5,
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.background = 'rgba(255,255,255,0.95)';
-                    e.target.style.transform = 'translateY(-50%) scale(1.05)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.background = 'rgba(255,255,255,0.8)';
-                    e.target.style.transform = 'translateY(-50%) scale(1)';
                   }}
                 >
                   ‹
@@ -351,19 +407,10 @@ export default function ProductDetailsPage() {
                     transition: 'all 0.2s ease',
                     zIndex: 5,
                   }}
-                  onMouseEnter={(e) => {
-                    e.target.style.background = 'rgba(255,255,255,0.95)';
-                    e.target.style.transform = 'translateY(-50%) scale(1.05)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.background = 'rgba(255,255,255,0.8)';
-                    e.target.style.transform = 'translateY(-50%) scale(1)';
-                  }}
                 >
                   ›
                 </button>
 
-                {/* Image Counter */}
                 <div style={{
                   position: 'absolute',
                   bottom: '10px',
@@ -400,16 +447,6 @@ export default function ProductDetailsPage() {
                     opacity: selectedImage === index ? 1 : 0.6,
                     transition: 'all 0.2s ease',
                   }}
-                  onMouseEnter={(e) => {
-                    if (selectedImage !== index) {
-                      e.target.style.opacity = '0.8';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (selectedImage !== index) {
-                      e.target.style.opacity = '0.6';
-                    }
-                  }}
                 />
               ))}
             </div>
@@ -423,6 +460,20 @@ export default function ProductDetailsPage() {
           <p style={{ color: '#666', marginBottom: '10px' }}>
             Category: <span style={{ fontWeight: '600' }}>{product.category}</span>
           </p>
+
+          <div style={{ marginBottom: '10px' }}>
+            <span style={{
+              background: product.productType === 'simple' ? '#e8f5e9' : '#e3f2fd',
+              color: product.productType === 'simple' ? '#2e7d32' : '#1565c0',
+              padding: '2px 12px',
+              borderRadius: '12px',
+              fontSize: '12px',
+              fontWeight: '600',
+              textTransform: 'capitalize',
+            }}>
+              {product.productType === 'simple' ? 'Simple Product' : 'Variant Product'}
+            </span>
+          </div>
 
           {/* Price */}
           <div style={{ marginBottom: '15px' }}>
@@ -452,14 +503,14 @@ export default function ProductDetailsPage() {
             )}
           </div>
 
-          {/* Variant Selection */}
-          {product.variants && product.variants.length > 1 && (
+          {/* ✅ Variant Selection - FIXED */}
+          {isVariantProduct && product.variants && product.variants.length > 1 && (
             <div style={{ marginBottom: '20px' }}>
               <h4 style={{ marginBottom: '10px' }}>Select Variant:</h4>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                 {product.variants.map((variant, index) => {
                   const isSelected = selectedVariant === variant;
-                  const attrValues = Object.values(variant.attributes || {}).join(' / ');
+                  const displayName = getVariantDisplayName(variant) || `Variant ${index + 1}`;
                   
                   return (
                     <button
@@ -475,7 +526,7 @@ export default function ProductDetailsPage() {
                         transition: 'all 0.2s',
                       }}
                     >
-                      {attrValues || `Variant ${index + 1}`}
+                      {displayName}
                     </button>
                   );
                 })}
@@ -483,24 +534,31 @@ export default function ProductDetailsPage() {
             </div>
           )}
 
-          {/* Attribute Display */}
-          {selectedVariant && attributeKeys.length > 0 && (
+          {/* ✅ Attribute Display - FIXED */}
+          {isVariantProduct && selectedVariant && attributeKeys.length > 0 && (
             <div style={{ marginBottom: '15px', background: '#f9f9f9', padding: '12px', borderRadius: '4px' }}>
-              {attributeKeys.map((key) => (
-                <div key={key} style={{ marginBottom: '4px' }}>
-                  <span style={{ fontWeight: '600' }}>{key}:</span>{' '}
-                  <span>{selectedVariant.attributes[key]}</span>
-                </div>
-              ))}
+              {attributeKeys.map((key) => {
+                const value = getAttributeValue(selectedVariant, key);
+                return (
+                  <div key={key} style={{ marginBottom: '4px' }}>
+                    <span style={{ fontWeight: '600' }}>{key}:</span>{' '}
+                    <span>{value}</span>
+                  </div>
+                );
+              })}
             </div>
           )}
 
           {/* Stock Status */}
           <div style={{ marginBottom: '15px' }}>
             {currentStock > 0 ? (
-              <span style={{ color: '#2e7d32', fontWeight: '600' }}>✓ In Stock ({currentStock} available)</span>
+              <span style={{ color: '#2e7d32', fontWeight: '600' }}>
+                ✓ In Stock ({currentStock} available)
+              </span>
             ) : (
-              <span style={{ color: '#c62828', fontWeight: '600' }}>✕ Out of Stock</span>
+              <span style={{ color: '#c62828', fontWeight: '600' }}>
+                ✕ Out of Stock
+              </span>
             )}
           </div>
 
@@ -559,7 +617,7 @@ export default function ProductDetailsPage() {
                 minWidth: '150px'
               }}
             >
-              {addingToCart ? 'Adding...' : currentStock > 0 ? 'Add to Cart' : 'Out of Stock'}
+              {addingToCart ? 'Adding...' : currentStock > 0 ? 'Add to Carttt' : 'Out of Stock'}
             </button>
 
             <button

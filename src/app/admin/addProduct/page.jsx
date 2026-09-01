@@ -11,6 +11,9 @@ export default function AddProductPage() {
     name: '',
     description: '',
     category: 'Electronics',
+    productType: 'simple', // 'simple' or 'variant'
+    price: '',
+    stock: '',
     thumbnail: null,
     thumbnailPreview: '',
     gallery: [],
@@ -20,7 +23,7 @@ export default function AddProductPage() {
     tags: '',
   });
 
-  // Dynamic attributes
+  // Dynamic attributes (for variant products)
   const [attributes, setAttributes] = useState([]);
   const [newAttribute, setNewAttribute] = useState({ key: '', values: '' });
 
@@ -35,6 +38,15 @@ export default function AddProductPage() {
       ...formData,
       [name]: type === 'checkbox' ? checked : value,
     });
+  };
+
+  // Handle product type change
+  const handleProductTypeChange = (type) => {
+    setFormData({ ...formData, productType: type });
+    if (type === 'simple') {
+      setAttributes([]);
+      setVariants([]);
+    }
   };
 
   // Handle thumbnail upload
@@ -112,11 +124,9 @@ export default function AddProductPage() {
 
     setGenerating(true);
 
-    // Get all attribute values combinations
     const attributeKeys = attributes.map(a => a.key);
     const attributeValues = attributes.map(a => a.values);
 
-    // Generate all combinations using recursion
     const combinations = [];
     const generateCombinations = (index, current) => {
       if (index === attributeValues.length) {
@@ -132,8 +142,7 @@ export default function AddProductPage() {
 
     generateCombinations(0, {});
 
-    // Create variants with default price and stock
-    const newVariants = combinations.map((attrs, idx) => ({
+    const newVariants = combinations.map((attrs) => ({
       attributes: attrs,
       price: 0,
       stock: 0,
@@ -165,51 +174,71 @@ export default function AddProductPage() {
     setMessage('');
 
     try {
-      // Validate
       if (!formData.thumbnail) {
         setMessage('❌ Please upload a thumbnail image');
         setLoading(false);
         return;
       }
 
-      if (variants.length === 0) {
-        setMessage('❌ Please generate variants first');
-        setLoading(false);
-        return;
-      }
-
-      // Check if all variants have price
-      const invalidVariants = variants.filter(v => v.price <= 0);
-      if (invalidVariants.length > 0) {
-        setMessage('❌ Please set price for all variants');
-        setLoading(false);
-        return;
-      }
-
-      // Prepare attributes object
-      const attributesObj = {};
-      attributes.forEach(attr => {
-        attributesObj[attr.key] = attr.values;
-      });
-
-      const payload = {
+      // Build payload based on product type
+      let payload = {
         name: formData.name,
         description: formData.description,
         category: formData.category,
         thumbnail: formData.thumbnail,
         gallery: formData.gallery,
-        attributes: attributesObj,
-        variants: variants.map(v => ({
-          attributes: v.attributes,
-          price: parseFloat(v.price),
-          stock: parseInt(v.stock) || 0,
-          sku: v.sku || '',
-        })),
-        defaultVariant: 0,
+        productType: formData.productType,
         discount: parseInt(formData.discount) || 0,
         isFeatured: formData.isFeatured,
         tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
       };
+
+      if (formData.productType === 'simple') {
+        // Simple product validation
+        if (!formData.price || parseFloat(formData.price) <= 0) {
+          setMessage('❌ Please enter a valid price');
+          setLoading(false);
+          return;
+        }
+        if (!formData.stock || parseInt(formData.stock) < 0) {
+          setMessage('❌ Please enter a valid stock quantity');
+          setLoading(false);
+          return;
+        }
+
+        payload.price = parseFloat(formData.price);
+        payload.stock = parseInt(formData.stock);
+        payload.attributes = {};
+        payload.variants = [];
+      } else {
+        // Variant product validation
+        if (variants.length === 0) {
+          setMessage('❌ Please generate variants first');
+          setLoading(false);
+          return;
+        }
+
+        const invalidVariants = variants.filter(v => v.price <= 0);
+        if (invalidVariants.length > 0) {
+          setMessage('❌ Please set price for all variants');
+          setLoading(false);
+          return;
+        }
+
+        const attributesObj = {};
+        attributes.forEach(attr => {
+          attributesObj[attr.key] = attr.values;
+        });
+
+        payload.attributes = attributesObj;
+        payload.variants = variants.map(v => ({
+          attributes: v.attributes,
+          price: parseFloat(v.price),
+          stock: parseInt(v.stock) || 0,
+          sku: v.sku || '',
+        }));
+        payload.defaultVariant = 0;
+      }
 
       const response = await fetch('/api/products', {
         method: 'POST',
@@ -221,11 +250,13 @@ export default function AddProductPage() {
 
       if (response.ok) {
         setMessage('✅ Product created successfully!');
-        // Reset form
         setFormData({
           name: '',
           description: '',
           category: 'Electronics',
+          productType: 'simple',
+          price: '',
+          stock: '',
           thumbnail: null,
           thumbnailPreview: '',
           gallery: [],
@@ -249,7 +280,7 @@ export default function AddProductPage() {
 
   return (
     <div style={{ maxWidth: '800px', margin: '40px auto', padding: '20px' }}>
-      <h2>Add Product with Variants</h2>
+      <h2>Add Product</h2>
 
       {message && (
         <div style={{
@@ -310,6 +341,70 @@ export default function AddProductPage() {
               <option value="Other">Other</option>
             </select>
           </div>
+
+          {/* Product Type Selection */}
+          <div style={{ marginBottom: '15px' }}>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Product Type *</label>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => handleProductTypeChange('simple')}
+                style={{
+                  padding: '8px 20px',
+                  background: formData.productType === 'simple' ? '#007bff' : '#f5f5f5',
+                  color: formData.productType === 'simple' ? 'white' : '#333',
+                  border: formData.productType === 'simple' ? '2px solid #007bff' : '1px solid #ddd',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                Simple Product
+              </button>
+              <button
+                type="button"
+                onClick={() => handleProductTypeChange('variant')}
+                style={{
+                  padding: '8px 20px',
+                  background: formData.productType === 'variant' ? '#007bff' : '#f5f5f5',
+                  color: formData.productType === 'variant' ? 'white' : '#333',
+                  border: formData.productType === 'variant' ? '2px solid #007bff' : '1px solid #ddd',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                Variant Product
+              </button>
+            </div>
+          </div>
+
+          {/* Simple Product Fields */}
+          {formData.productType === 'simple' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+              <div style={{ marginBottom: '15px' }}>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Price *</label>
+                <input
+                  type="number"
+                  name="price"
+                  value={formData.price}
+                  onChange={handleChange}
+                  step="0.01"
+                  required
+                  style={{ width: '100%', padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+                />
+              </div>
+              <div style={{ marginBottom: '15px' }}>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Stock *</label>
+                <input
+                  type="number"
+                  name="stock"
+                  value={formData.stock}
+                  onChange={handleChange}
+                  required
+                  style={{ width: '100%', padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+                />
+              </div>
+            </div>
+          )}
 
           <div style={{ marginBottom: '15px' }}>
             <label style={{ display: 'block', marginBottom: '5px', fontWeight: '600' }}>Thumbnail (Main Image) *</label>
@@ -409,151 +504,155 @@ export default function AddProductPage() {
           </div>
         </div>
 
-        {/* Attributes Section */}
-        <div style={{ marginBottom: '20px', borderTop: '2px solid #eee', paddingTop: '20px' }}>
-          <h3>Attributes (e.g., Color, Size, Storage)</h3>
-          <p style={{ color: '#666', fontSize: '14px', marginBottom: '10px' }}>
-            Add attributes like Color, Size, Storage. Values should be comma-separated.
-          </p>
+        {/* Attributes & Variants Section (only for variant products) */}
+        {formData.productType === 'variant' && (
+          <>
+            <div style={{ marginBottom: '20px', borderTop: '2px solid #eee', paddingTop: '20px' }}>
+              <h3>Attributes (e.g., Color, Size, Storage)</h3>
+              <p style={{ color: '#666', fontSize: '14px', marginBottom: '10px' }}>
+                Add attributes like Color, Size, Storage. Values should be comma-separated.
+              </p>
 
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
-            <input
-              type="text"
-              placeholder="Attribute name (e.g., Color)"
-              value={newAttribute.key}
-              onChange={(e) => setNewAttribute({ ...newAttribute, key: e.target.value })}
-              style={{ flex: 1, padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
-            />
-            <input
-              type="text"
-              placeholder="Values (e.g., Black, White, Blue)"
-              value={newAttribute.values}
-              onChange={(e) => setNewAttribute({ ...newAttribute, values: e.target.value })}
-              style={{ flex: 2, padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
-            />
-            <button
-              type="button"
-              onClick={addAttribute}
-              style={{ padding: '8px 20px', background: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-            >
-              Add
-            </button>
-          </div>
+              <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
+                <input
+                  type="text"
+                  placeholder="Attribute name (e.g., Color)"
+                  value={newAttribute.key}
+                  onChange={(e) => setNewAttribute({ ...newAttribute, key: e.target.value })}
+                  style={{ flex: 1, padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Values (e.g., Black, White, Blue)"
+                  value={newAttribute.values}
+                  onChange={(e) => setNewAttribute({ ...newAttribute, values: e.target.value })}
+                  style={{ flex: 2, padding: '8px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+                />
+                <button
+                  type="button"
+                  onClick={addAttribute}
+                  style={{ padding: '8px 20px', background: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  Add
+                </button>
+              </div>
 
-          {attributes.length > 0 && (
-            <div>
-              {attributes.map((attr, index) => (
-                <div key={index} style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '8px 12px',
-                  background: '#f5f5f5',
-                  borderRadius: '4px',
-                  marginBottom: '5px'
-                }}>
-                  <span><strong>{attr.key}:</strong> {attr.values.join(', ')}</span>
+              {attributes.length > 0 && (
+                <div>
+                  {attributes.map((attr, index) => (
+                    <div key={index} style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '8px 12px',
+                      background: '#f5f5f5',
+                      borderRadius: '4px',
+                      marginBottom: '5px'
+                    }}>
+                      <span><strong>{attr.key}:</strong> {attr.values.join(', ')}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeAttribute(index)}
+                        style={{ background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', padding: '4px 12px', cursor: 'pointer' }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+
                   <button
                     type="button"
-                    onClick={() => removeAttribute(index)}
-                    style={{ background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', padding: '4px 12px', cursor: 'pointer' }}
+                    onClick={generateVariants}
+                    disabled={generating}
+                    style={{
+                      marginTop: '10px',
+                      padding: '10px 20px',
+                      background: '#007bff',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      opacity: generating ? 0.6 : 1,
+                    }}
                   >
-                    Remove
+                    {generating ? 'Generating...' : 'Generate Variants'}
                   </button>
                 </div>
-              ))}
-
-              <button
-                type="button"
-                onClick={generateVariants}
-                disabled={generating}
-                style={{
-                  marginTop: '10px',
-                  padding: '10px 20px',
-                  background: '#007bff',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  opacity: generating ? 0.6 : 1,
-                }}
-              >
-                {generating ? 'Generating...' : 'Generate Variants'}
-              </button>
+              )}
             </div>
-          )}
-        </div>
 
-        {/* Variants Section */}
-        {variants.length > 0 && (
-          <div style={{ marginBottom: '20px', borderTop: '2px solid #eee', paddingTop: '20px' }}>
-            <h3>Variants ({variants.length} combinations)</h3>
+            {/* Variants Section */}
+            {variants.length > 0 && (
+              <div style={{ marginBottom: '20px', borderTop: '2px solid #eee', paddingTop: '20px' }}>
+                <h3>Variants ({variants.length} combinations)</h3>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-                <thead>
-                  <tr style={{ background: '#f5f5f5' }}>
-                    {Object.keys(variants[0]?.attributes || {}).map((key) => (
-                      <th key={key} style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>{key}</th>
-                    ))}
-                    <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Price *</th>
-                    <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Stock</th>
-                    <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>SKU</th>
-                    <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {variants.map((variant, index) => {
-                    const attrKeys = Object.keys(variant.attributes);
-                    return (
-                      <tr key={index}>
-                        {attrKeys.map((key) => (
-                          <td key={key} style={{ padding: '8px', border: '1px solid #ddd' }}>
-                            {variant.attributes[key]}
-                          </td>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+                    <thead>
+                      <tr style={{ background: '#f5f5f5' }}>
+                        {Object.keys(variants[0]?.attributes || {}).map((key) => (
+                          <th key={key} style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>{key}</th>
                         ))}
-                        <td style={{ padding: '8px', border: '1px solid #ddd' }}>
-                          <input
-                            type="number"
-                            value={variant.price}
-                            onChange={(e) => updateVariant(index, 'price', parseFloat(e.target.value) || 0)}
-                            step="0.01"
-                            required
-                            style={{ width: '80px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
-                          />
-                        </td>
-                        <td style={{ padding: '8px', border: '1px solid #ddd' }}>
-                          <input
-                            type="number"
-                            value={variant.stock}
-                            onChange={(e) => updateVariant(index, 'stock', parseInt(e.target.value) || 0)}
-                            style={{ width: '60px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
-                          />
-                        </td>
-                        <td style={{ padding: '8px', border: '1px solid #ddd' }}>
-                          <input
-                            type="text"
-                            value={variant.sku}
-                            onChange={(e) => updateVariant(index, 'sku', e.target.value)}
-                            style={{ width: '80px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
-                          />
-                        </td>
-                        <td style={{ padding: '8px', border: '1px solid #ddd' }}>
-                          <button
-                            type="button"
-                            onClick={() => removeVariant(index)}
-                            style={{ background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer' }}
-                          >
-                            ✕
-                          </button>
-                        </td>
+                        <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Price *</th>
+                        <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Stock</th>
+                        <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>SKU</th>
+                        <th style={{ padding: '8px', border: '1px solid #ddd', textAlign: 'left' }}>Action</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                    </thead>
+                    <tbody>
+                      {variants.map((variant, index) => {
+                        const attrKeys = Object.keys(variant.attributes);
+                        return (
+                          <tr key={index}>
+                            {attrKeys.map((key) => (
+                              <td key={key} style={{ padding: '8px', border: '1px solid #ddd' }}>
+                                {variant.attributes[key]}
+                              </td>
+                            ))}
+                            <td style={{ padding: '8px', border: '1px solid #ddd' }}>
+                              <input
+                                type="number"
+                                value={variant.price}
+                                onChange={(e) => updateVariant(index, 'price', parseFloat(e.target.value) || 0)}
+                                step="0.01"
+                                required
+                                style={{ width: '80px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
+                              />
+                            </td>
+                            <td style={{ padding: '8px', border: '1px solid #ddd' }}>
+                              <input
+                                type="number"
+                                value={variant.stock}
+                                onChange={(e) => updateVariant(index, 'stock', parseInt(e.target.value) || 0)}
+                                style={{ width: '60px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
+                              />
+                            </td>
+                            <td style={{ padding: '8px', border: '1px solid #ddd' }}>
+                              <input
+                                type="text"
+                                value={variant.sku}
+                                onChange={(e) => updateVariant(index, 'sku', e.target.value)}
+                                style={{ width: '80px', padding: '4px', border: '1px solid #ccc', borderRadius: '4px' }}
+                              />
+                            </td>
+                            <td style={{ padding: '8px', border: '1px solid #ddd' }}>
+                              <button
+                                type="button"
+                                onClick={() => removeVariant(index)}
+                                style={{ background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer' }}
+                              >
+                                ✕
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         <button
