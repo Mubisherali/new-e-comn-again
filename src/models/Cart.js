@@ -18,7 +18,7 @@ const CartSchema = new mongoose.Schema(
         },
         variant: {
           type: mongoose.Schema.Types.Mixed,
-          required: true,
+          default: {}, // ✅ Allow empty object for simple products
         },
         variantId: {
           type: mongoose.Schema.Types.ObjectId,
@@ -67,25 +67,14 @@ const CartSchema = new mongoose.Schema(
   }
 );
 
-// ❌ REMOVE THIS - it's causing the error
-// CartSchema.pre("save", function (next) {
-//   let totalPrice = 0;
-//   let totalItems = 0;
-//   for (const item of this.items) {
-//     totalPrice += item.price * item.quantity;
-//     totalItems += item.quantity;
-//   }
-//   this.totalPrice = totalPrice;
-//   this.totalItems = totalItems;
-//   next();
-// });
-
 // Method to add or update item
 CartSchema.methods.addItem = async function (productId, variant, quantity, price, productSnapshot) {
+  const variantKey = variant || {};
+  
   const existingItemIndex = this.items.findIndex(
     (item) => 
       item.product.toString() === productId && 
-      JSON.stringify(item.variant) === JSON.stringify(variant)
+      JSON.stringify(item.variant || {}) === JSON.stringify(variantKey)
   );
   
   if (existingItemIndex > -1) {
@@ -93,7 +82,7 @@ CartSchema.methods.addItem = async function (productId, variant, quantity, price
   } else {
     this.items.push({
       product: productId,
-      variant,
+      variant: variantKey,
       quantity,
       price,
       productSnapshot,
@@ -115,10 +104,12 @@ CartSchema.methods.addItem = async function (productId, variant, quantity, price
 
 // Method to remove item
 CartSchema.methods.removeItem = async function (productId, variant) {
+  const variantKey = variant || {};
+  
   this.items = this.items.filter(
     (item) => 
       !(item.product.toString() === productId && 
-        JSON.stringify(item.variant) === JSON.stringify(variant))
+        JSON.stringify(item.variant || {}) === JSON.stringify(variantKey))
   );
   
   // Recalculate totals
@@ -136,10 +127,12 @@ CartSchema.methods.removeItem = async function (productId, variant) {
 
 // Method to update quantity
 CartSchema.methods.updateQuantity = async function (productId, variant, newQuantity) {
+  const variantKey = variant || {};
+  
   const item = this.items.find(
     (item) => 
       item.product.toString() === productId && 
-      JSON.stringify(item.variant) === JSON.stringify(variant)
+      JSON.stringify(item.variant || {}) === JSON.stringify(variantKey)
   );
   
   if (!item) {

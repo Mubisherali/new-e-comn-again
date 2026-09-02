@@ -37,6 +37,7 @@ export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const searchRef = useRef(null);
 
   const handleLogout = async () => {
@@ -54,6 +55,7 @@ export default function Navbar() {
         setIsMenuOpen(false);
         setIsSearchOpen(false);
         setIsSearchExpanded(false);
+        setIsMobileSearchOpen(false);
       }
     };
 
@@ -74,6 +76,7 @@ export default function Navbar() {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setIsSearchOpen(false);
         setIsSearchExpanded(false);
+        setIsMobileSearchOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -112,21 +115,24 @@ export default function Navbar() {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      // ✅ Navigate to shop with search query
       router.push(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
       setIsSearchOpen(false);
       setIsSearchExpanded(false);
+      setIsMobileSearchOpen(false);
       setSearchQuery('');
     }
   };
 
-  // ✅ Handle product click - Navigate to shop with search query
+  // ✅ Fixed: Handle product click - Navigate to shop with search query
   const handleResultClick = (productId) => {
-    // ✅ Navigate to shop with search query instead of product detail
-    router.push(`/shop?search=${encodeURIComponent(searchQuery)}`);
-    setIsSearchOpen(false);
-    setIsSearchExpanded(false);
-    setSearchQuery('');
+    const query = searchQuery.trim();
+    if (query) {
+      router.push(`/shop?search=${encodeURIComponent(query)}`);
+      setIsSearchOpen(false);
+      setIsSearchExpanded(false);
+      setIsMobileSearchOpen(false);
+      setSearchQuery('');
+    }
   };
 
   const toggleSearch = () => {
@@ -134,6 +140,15 @@ export default function Navbar() {
     if (!isSearchExpanded) {
       setTimeout(() => {
         document.getElementById('searchInput')?.focus();
+      }, 100);
+    }
+  };
+
+  const toggleMobileSearch = () => {
+    setIsMobileSearchOpen(!isMobileSearchOpen);
+    if (!isMobileSearchOpen) {
+      setTimeout(() => {
+        document.getElementById('mobileSearchInput')?.focus();
       }, 100);
     }
   };
@@ -187,7 +202,7 @@ export default function Navbar() {
       {/* Main Navbar */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-6">
         <div className="flex h-[4.5rem] items-center justify-between gap-2 sm:gap-4">
-          {/* Logo */}
+          {/* Logo - Left */}
           <Link href="/" className="group flex shrink-0 items-center gap-2" aria-label="Nova home">
             <img src="/logo.png" alt="Nova" className="h-10 sm:h-14 w-auto" />
           </Link>
@@ -295,7 +310,6 @@ export default function Navbar() {
                             </button>
                           );
                         })}
-                        {/* ✅ View All Results - Goes to Shop with search */}
                         <button
                           onClick={() => {
                             router.push(`/shop?search=${encodeURIComponent(searchQuery)}`);
@@ -347,11 +361,22 @@ export default function Navbar() {
             {/* Mobile Search Button */}
             <button 
               className="flex size-10 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-indigo-600 lg:hidden"
-              onClick={() => router.push('/shop')}
+              onClick={toggleMobileSearch}
               aria-label="Search"
             >
               <Search className="size-[19px]" strokeWidth={1.8} aria-hidden="true" />
             </button>
+
+            {/* Orders Link */}
+            {session && (
+              <Link
+                href="/orders"
+                className="hidden sm:flex size-10 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-indigo-600"
+                aria-label="Orders"
+              >
+                <Package className="size-[19px]" strokeWidth={1.8} aria-hidden="true" />
+              </Link>
+            )}
 
             {/* Profile */}
             {session && user && (
@@ -448,6 +473,98 @@ export default function Navbar() {
             </button>
           </div>
         </div>
+
+        {/* ✅ Mobile Search Bar */}
+        {isMobileSearchOpen && (
+          <div className="lg:hidden py-4 border-t border-gray-100">
+            <form onSubmit={handleSearchSubmit} className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                id="mobileSearchInput"
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search products..."
+                className="w-full pl-9 pr-20 py-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all duration-200"
+                onFocus={() => searchQuery.length >= 2 && setIsSearchOpen(true)}
+              />
+              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileSearchOpen(false);
+                    setIsSearchOpen(false);
+                    setSearchQuery('');
+                  }}
+                  className="p-1.5 text-gray-400 hover:text-gray-600 transition-colors rounded-full hover:bg-gray-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors"
+                >
+                  Search
+                </button>
+              </div>
+            </form>
+
+            {/* ✅ Mobile Search Results - Fixed click handler */}
+            {isSearchOpen && searchResults.length > 0 && (
+              <div className="mt-2 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto">
+                {searchResults.map((product) => {
+                  const productId = product._id || product.id;
+                  const thumbnail = product.thumbnail || product.images?.[0] || null;
+                  const price = product.minPrice || product.price || 0;
+
+                  return (
+                    <button
+                      key={productId}
+                      onClick={() => handleResultClick(productId)}
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-indigo-50 transition-colors text-left border-b border-gray-50 last:border-0"
+                    >
+                      {thumbnail ? (
+                        <img
+                          src={thumbnail}
+                          alt={product.name}
+                          className="w-10 h-10 object-cover rounded-lg flex-shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center text-xl flex-shrink-0">
+                          📦
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-800 truncate">
+                          {getHighlightedText(product.name, searchQuery)}
+                        </p>
+                        <div className="flex items-center gap-2 text-xs text-gray-500">
+                          <span>{product.category}</span>
+                          <span>• ${price.toFixed(2)}</span>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={() => {
+                    const query = searchQuery.trim();
+                    if (query) {
+                      router.push(`/shop?search=${encodeURIComponent(query)}`);
+                      setIsMobileSearchOpen(false);
+                      setIsSearchOpen(false);
+                      setSearchQuery('');
+                    }
+                  }}
+                  className="w-full px-4 py-2.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors text-center"
+                >
+                  View all {searchResults.length} results →
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Mobile Menu */}
         {isMenuOpen && (

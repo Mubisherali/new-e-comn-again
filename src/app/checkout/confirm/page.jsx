@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useCart } from '@/context/CartContext';
 
-export default function OrderConfirmationPage() {
+// ✅ Create a separate component that uses useSearchParams
+function OrderConfirmationContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -95,7 +96,6 @@ export default function OrderConfirmationPage() {
         setOrderId(data.order._id || data.order.id);
         setOrderPlaced(true);
         
-        // Clear cart items that were ordered
         for (const item of items) {
           await fetch('/api/cart', {
             method: 'DELETE',
@@ -121,53 +121,41 @@ export default function OrderConfirmationPage() {
 
   if (status === 'loading') {
     return (
-      <div style={{ maxWidth: '1200px', margin: '40px auto', padding: '20px' }}>
-        <p>Loading...</p>
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-8 pt-24">
+        <div className="flex items-center justify-center py-20">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-gray-500 text-sm">Loading...</p>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (orderPlaced) {
     return (
-      <div style={{ maxWidth: '600px', margin: '80px auto', padding: '20px', textAlign: 'center' }}>
-        <div style={{ fontSize: '64px', marginBottom: '20px' }}>🎉</div>
-        <h2 style={{ marginBottom: '10px' }}>Order Placed Successfully!</h2>
-        <p style={{ color: '#666', marginBottom: '20px' }}>
-          Thank you for your order. We'll process it soon.
-        </p>
-        <div style={{
-          background: '#f5f5f5',
-          padding: '15px',
-          borderRadius: '8px',
-          marginBottom: '20px'
-        }}>
-          <p style={{ margin: '0' }}>
-            <span style={{ fontWeight: 'bold' }}>Order ID:</span>{' '}
-            <span style={{ color: '#007bff' }}>#{orderId?.slice(-8).toUpperCase()}</span>
+      <div className="max-w-2xl mx-auto px-5 sm:px-8 lg:px-12 py-8 pt-24 text-center">
+        <div className="text-6xl mb-6">🎉</div>
+        <h2 className="text-3xl font-bold text-gray-900 mb-3">Order Placed Successfully!</h2>
+        <p className="text-gray-500 mb-6">Thank you for your order. We'll process it soon.</p>
+        <div className="bg-gray-50 rounded-xl p-4 mb-6 inline-block">
+          <p className="text-sm text-gray-600">
+            <span className="font-medium">Order ID:</span>{' '}
+            <span className="text-indigo-600 font-mono font-bold">
+              #{orderId?.slice(-8).toUpperCase()}
+            </span>
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '15px', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <div className="flex flex-wrap gap-4 justify-center">
           <Link
             href="/orders"
-            style={{
-              padding: '12px 30px',
-              background: '#007bff',
-              color: 'white',
-              textDecoration: 'none',
-              borderRadius: '6px',
-            }}
+            className="px-6 py-3 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors"
           >
             View My Orders
           </Link>
           <Link
             href="/shop"
-            style={{
-              padding: '12px 30px',
-              background: '#f5f5f5',
-              color: '#333',
-              textDecoration: 'none',
-              borderRadius: '6px',
-            }}
+            className="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition-colors"
           >
             Continue Shopping
           </Link>
@@ -178,9 +166,9 @@ export default function OrderConfirmationPage() {
 
   if (items.length === 0 || !shippingAddress) {
     return (
-      <div style={{ maxWidth: '600px', margin: '80px auto', padding: '20px', textAlign: 'center' }}>
-        <p>No order data found. Please go back to checkout.</p>
-        <Link href="/cart" style={{ color: '#007bff', textDecoration: 'underline' }}>
+      <div className="max-w-2xl mx-auto px-5 sm:px-8 lg:px-12 py-8 pt-24 text-center">
+        <p className="text-gray-500">No order data found. Please go back to checkout.</p>
+        <Link href="/cart" className="text-indigo-600 hover:underline mt-4 inline-block">
           Go to Cart
         </Link>
       </div>
@@ -188,22 +176,15 @@ export default function OrderConfirmationPage() {
   }
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '40px auto', padding: '20px' }}>
-      <h2 style={{ marginBottom: '20px' }}>Review Your Order</h2>
+    <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-8 pt-24">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Review Your Order</h2>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '30px' }}>
+      <div className="grid lg:grid-cols-3 gap-8">
         {/* Left Column - Order Details */}
-        <div>
+        <div className="lg:col-span-2 space-y-6">
           {/* Order Items */}
-          <div style={{
-            background: 'white',
-            padding: '25px',
-            borderRadius: '8px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-            border: '1px solid #eee',
-            marginBottom: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 15px 0' }}>Order Items ({totalItems} items)</h3>
+          <div className="bg-white rounded-2xl border border-gray-200 p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">Order Items ({totalItems} items)</h3>
             
             {items.map((item, index) => {
               const snapshot = item.productSnapshot || {};
@@ -215,62 +196,37 @@ export default function OrderConfirmationPage() {
               return (
                 <div
                   key={index}
-                  style={{
-                    display: 'flex',
-                    gap: '15px',
-                    padding: '12px 0',
-                    borderBottom: index < items.length - 1 ? '1px solid #f0f0f0' : 'none',
-                    alignItems: 'center',
-                  }}
+                  className="flex gap-4 py-3 border-b border-gray-100 last:border-0"
                 >
-                  <Link href={`/product/${productId}`}>
-                    <div style={{
-                      width: '60px',
-                      height: '60px',
-                      borderRadius: '6px',
-                      overflow: 'hidden',
-                      background: '#f5f5f5',
-                      border: '1px solid #eee',
-                    }}>
+                  <Link href={`/product/${productId}`} className="flex-shrink-0">
+                    <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-50 border border-gray-100">
                       {thumbnail ? (
                         <img
                           src={thumbnail}
                           alt={name}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                          }}
+                          className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div style={{
-                          width: '100%',
-                          height: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: '#ccc',
-                          fontSize: '24px'
-                        }}>
+                        <div className="w-full h-full flex items-center justify-center text-2xl text-gray-300">
                           🛒
                         </div>
                       )}
                     </div>
                   </Link>
 
-                  <div style={{ flex: '1' }}>
+                  <div className="flex-1 min-w-0">
                     <Link
                       href={`/product/${productId}`}
-                      style={{ textDecoration: 'none', color: 'inherit' }}
+                      className="font-medium text-gray-800 hover:text-indigo-600 transition-colors"
                     >
-                      <div style={{ fontWeight: '500', fontSize: '15px' }}>{name}</div>
+                      {name}
                     </Link>
                     {variantDisplay && (
-                      <div style={{ fontSize: '13px', color: '#888' }}>{variantDisplay}</div>
+                      <p className="text-xs text-gray-400">{variantDisplay}</p>
                     )}
-                    <div style={{ display: 'flex', gap: '15px', marginTop: '3px', fontSize: '14px' }}>
+                    <div className="flex gap-4 mt-1 text-sm">
                       <span>Qty: {item.quantity}</span>
-                      <span style={{ fontWeight: '600', color: '#007bff' }}>
+                      <span className="font-medium text-indigo-600">
                         ${(item.price * item.quantity).toFixed(2)}
                       </span>
                     </div>
@@ -281,122 +237,94 @@ export default function OrderConfirmationPage() {
           </div>
 
           {/* Shipping Address */}
-          <div style={{
-            background: 'white',
-            padding: '25px',
-            borderRadius: '8px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-            border: '1px solid #eee',
-            marginBottom: '20px'
-          }}>
-            <h3 style={{ margin: '0 0 15px 0' }}>Shipping Address</h3>
-            <div style={{ lineHeight: '1.8' }}>
-              <p style={{ margin: 0 }}><strong>{shippingAddress.fullName}</strong></p>
-              <p style={{ margin: 0 }}>{shippingAddress.address}</p>
-              <p style={{ margin: 0 }}>
-                {shippingAddress.city}, {shippingAddress.state} {shippingAddress.zipCode}
-              </p>
-              <p style={{ margin: 0 }}>{shippingAddress.country}</p>
-              <p style={{ margin: 0 }}>📞 {shippingAddress.phone}</p>
-              <p style={{ margin: 0 }}>📧 {shippingAddress.email}</p>
+          <div className="bg-white rounded-2xl border border-gray-200 p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">Shipping Address</h3>
+            <div className="text-sm text-gray-600 leading-relaxed">
+              <p className="font-medium text-gray-800">{shippingAddress.fullName}</p>
+              <p>{shippingAddress.address}</p>
+              <p>{shippingAddress.city}, {shippingAddress.state} {shippingAddress.zipCode}</p>
+              <p>{shippingAddress.country}</p>
+              <p className="mt-1">📞 {shippingAddress.phone}</p>
+              <p>📧 {shippingAddress.email}</p>
               {shippingAddress.notes && (
-                <p style={{ margin: '5px 0 0 0', color: '#666' }}>
-                  <strong>Notes:</strong> {shippingAddress.notes}
-                </p>
+                <p className="mt-2 text-gray-500"><span className="font-medium">Notes:</span> {shippingAddress.notes}</p>
               )}
             </div>
           </div>
 
           {/* Payment Method */}
-          <div style={{
-            background: 'white',
-            padding: '25px',
-            borderRadius: '8px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-            border: '1px solid #eee'
-          }}>
-            <h3 style={{ margin: '0 0 15px 0' }}>Payment Method</h3>
-            <p style={{ margin: 0 }}>💵 Cash on Delivery</p>
+          <div className="bg-white rounded-2xl border border-gray-200 p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-4">Payment Method</h3>
+            <p className="text-sm text-gray-600">💵 Cash on Delivery</p>
           </div>
         </div>
 
         {/* Right Column - Order Summary */}
-        <div style={{
-          background: 'white',
-          padding: '25px',
-          borderRadius: '8px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-          border: '1px solid #eee',
-          height: 'fit-content',
-          position: 'sticky',
-          top: '80px'
-        }}>
-          <h3 style={{ margin: '0 0 20px 0', paddingBottom: '10px', borderBottom: '1px solid #eee' }}>
-            Order Summary
-          </h3>
+        <div className="lg:col-span-1">
+          <div className="sticky top-24 bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+            <h3 className="text-lg font-semibold text-gray-800 mb-5 pb-4 border-b border-gray-100">
+              Order Summary
+            </h3>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-            <span>Subtotal ({totalItems} items)</span>
-            <span>${totalPrice.toFixed(2)}</span>
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Subtotal ({totalItems} items)</span>
+                <span className="font-medium">${totalPrice.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Shipping</span>
+                <span className="text-green-600 font-medium">Free</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Tax</span>
+                <span className="font-medium">$0.00</span>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="flex justify-between items-center">
+                <span className="text-lg font-semibold text-gray-900">Total</span>
+                <span className="text-2xl font-bold text-indigo-600">
+                  ${totalPrice.toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={handlePlaceOrder}
+              disabled={loading}
+              className="w-full mt-6 px-6 py-3.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? 'Placing Order...' : 'Confirm Order'}
+            </button>
+
+            <Link
+              href="/checkout"
+              className="block text-center text-sm text-gray-400 hover:text-indigo-600 transition-colors mt-3"
+            >
+              ← Back to Checkout
+            </Link>
           </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-            <span>Shipping</span>
-            <span style={{ color: '#2e7d32' }}>Free</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-            <span>Tax</span>
-            <span>$0.00</span>
-          </div>
-
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            paddingTop: '15px',
-            borderTop: '2px solid #eee',
-            marginBottom: '20px'
-          }}>
-            <span style={{ fontWeight: 'bold', fontSize: '18px' }}>Total</span>
-            <span style={{ fontSize: '22px', fontWeight: 'bold', color: '#28a745' }}>
-              ${totalPrice.toFixed(2)}
-            </span>
-          </div>
-
-          <button
-            onClick={handlePlaceOrder}
-            disabled={loading}
-            style={{
-              width: '100%',
-              padding: '14px',
-              background: '#28a745',
-              color: 'white',
-              border: 'none',
-              borderRadius: '6px',
-              fontSize: '18px',
-              fontWeight: '600',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              opacity: loading ? 0.6 : 1,
-            }}
-          >
-            {loading ? 'Placing Order...' : 'Confirm Order'}
-          </button>
-
-          <Link
-            href="/checkout"
-            style={{
-              display: 'block',
-              textAlign: 'center',
-              marginTop: '12px',
-              color: '#666',
-              textDecoration: 'none',
-              fontSize: '14px'
-            }}
-          >
-            ← Back to Checkout
-          </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+// ✅ Main component with Suspense boundary
+export default function OrderConfirmationPage() {
+  return (
+    <Suspense fallback={
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-8 pt-24">
+        <div className="flex items-center justify-center py-20">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-gray-500 text-sm">Loading...</p>
+          </div>
+        </div>
+      </div>
+    }>
+      <OrderConfirmationContent />
+    </Suspense>
   );
 }

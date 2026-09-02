@@ -31,6 +31,10 @@ export default function AddProductPage() {
   const [variants, setVariants] = useState([]);
   const [generating, setGenerating] = useState(false);
 
+  // ✅ Smart Fill: Base values for auto-fill
+  const [basePrice, setBasePrice] = useState('');
+  const [baseStock, setBaseStock] = useState('');
+
   // Handle basic input change
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -46,6 +50,8 @@ export default function AddProductPage() {
     if (type === 'simple') {
       setAttributes([]);
       setVariants([]);
+      setBasePrice('');
+      setBaseStock('');
     }
   };
 
@@ -115,7 +121,7 @@ export default function AddProductPage() {
     setAttributes(attributes.filter((_, i) => i !== index));
   };
 
-  // Generate variants from attributes
+  // ✅ Generate variants with auto-fill from base price and stock
   const generateVariants = () => {
     if (attributes.length === 0) {
       alert('Please add at least one attribute first');
@@ -142,17 +148,29 @@ export default function AddProductPage() {
 
     generateCombinations(0, {});
 
+    // ✅ Auto-fill with base price and stock
     const newVariants = combinations.map((attrs) => ({
       attributes: attrs,
-      price: 0,
-      stock: 0,
+      price: parseFloat(basePrice) || 0,
+      stock: parseInt(baseStock) || 0,
       sku: '',
       images: [],
     }));
 
     setVariants(newVariants);
     setGenerating(false);
-    setMessage(`✅ ${newVariants.length} variants generated!`);
+    setMessage(`✅ ${newVariants.length} variants generated with price $${basePrice || '0'} and stock ${baseStock || '0'}!`);
+  };
+
+  // ✅ Fill all variants with same value
+  const fillAllVariants = (field, value) => {
+    const updated = variants.map(v => ({
+      ...v,
+      [field]: field === 'price' ? parseFloat(value) || 0 : parseInt(value) || 0,
+    }));
+    setVariants(updated);
+    setMessage(`✅ All variants ${field} set to ${value}`);
+    setTimeout(() => setMessage(''), 2000);
   };
 
   // Update variant field
@@ -180,7 +198,6 @@ export default function AddProductPage() {
         return;
       }
 
-      // Build payload based on product type
       let payload = {
         name: formData.name,
         description: formData.description,
@@ -194,7 +211,6 @@ export default function AddProductPage() {
       };
 
       if (formData.productType === 'simple') {
-        // Simple product validation
         if (!formData.price || parseFloat(formData.price) <= 0) {
           setMessage('❌ Please enter a valid price');
           setLoading(false);
@@ -211,7 +227,6 @@ export default function AddProductPage() {
         payload.attributes = {};
         payload.variants = [];
       } else {
-        // Variant product validation
         if (variants.length === 0) {
           setMessage('❌ Please generate variants first');
           setLoading(false);
@@ -267,6 +282,8 @@ export default function AddProductPage() {
         });
         setAttributes([]);
         setVariants([]);
+        setBasePrice('');
+        setBaseStock('');
       } else {
         setMessage('❌ Error: ' + data.message);
       }
@@ -560,23 +577,60 @@ export default function AddProductPage() {
                     </div>
                   ))}
 
-                  <button
-                    type="button"
-                    onClick={generateVariants}
-                    disabled={generating}
-                    style={{
-                      marginTop: '10px',
-                      padding: '10px 20px',
-                      background: '#007bff',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      opacity: generating ? 0.6 : 1,
-                    }}
-                  >
-                    {generating ? 'Generating...' : 'Generate Variants'}
-                  </button>
+                  {/* ✅ Smart Fill: Base Values */}
+                  <div style={{
+                    marginTop: '15px',
+                    padding: '15px',
+                    background: '#f0f7ff',
+                    borderRadius: '8px',
+                    border: '1px solid #d0e3ff'
+                  }}>
+                    <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#004085' }}>
+                      ⚡ Smart Fill — Auto-fill all variants
+                    </h4>
+                    <div style={{ display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <label style={{ fontWeight: '600', fontSize: '13px', margin: 0 }}>Price:</label>
+                        <input
+                          type="number"
+                          value={basePrice}
+                          onChange={(e) => setBasePrice(e.target.value)}
+                          placeholder="e.g. 29.99"
+                          step="0.01"
+                          style={{ width: '100px', padding: '6px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+                        />
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <label style={{ fontWeight: '600', fontSize: '13px', margin: 0 }}>Stock:</label>
+                        <input
+                          type="number"
+                          value={baseStock}
+                          onChange={(e) => setBaseStock(e.target.value)}
+                          placeholder="e.g. 10"
+                          style={{ width: '100px', padding: '6px 10px', border: '1px solid #ccc', borderRadius: '4px' }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={generateVariants}
+                        disabled={generating}
+                        style={{
+                          padding: '8px 24px',
+                          background: '#007bff',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: '4px',
+                          cursor: 'pointer',
+                          opacity: generating ? 0.6 : 1,
+                        }}
+                      >
+                        {generating ? 'Generating...' : 'Generate Variants'}
+                      </button>
+                    </div>
+                    <p style={{ fontSize: '12px', color: '#666', marginTop: '8px' }}>
+                      💡 Set base price and stock, then click Generate to auto-fill all {attributes.reduce((acc, attr) => acc * attr.values.length, 1) || 0} variants
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -584,7 +638,43 @@ export default function AddProductPage() {
             {/* Variants Section */}
             {variants.length > 0 && (
               <div style={{ marginBottom: '20px', borderTop: '2px solid #eee', paddingTop: '20px' }}>
-                <h3>Variants ({variants.length} combinations)</h3>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <h3 style={{ margin: 0 }}>Variants ({variants.length} combinations)</h3>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const price = prompt('Enter price for all variants:');
+                        if (price !== null) fillAllVariants('price', price);
+                      }}
+                      style={{ padding: '4px 14px', background: '#17a2b8', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
+                    >
+                      Set All Price
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const stock = prompt('Enter stock for all variants:');
+                        if (stock !== null) fillAllVariants('stock', stock);
+                      }}
+                      style={{ padding: '4px 14px', background: '#17a2b8', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
+                    >
+                      Set All Stock
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm('Reset all variants to 0 price and 0 stock?')) {
+                          fillAllVariants('price', 0);
+                          fillAllVariants('stock', 0);
+                        }
+                      }}
+                      style={{ padding: '4px 14px', background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
+                    >
+                      Reset All
+                    </button>
+                  </div>
+                </div>
 
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>

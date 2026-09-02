@@ -12,9 +12,8 @@ export function CartProvider({ children }) {
   const [itemCount, setItemCount] = useState(0);
   const [totalPrice, setTotalPrice] = useState(0);
 
-  // ✅ Wait for session to load before fetching cart
   useEffect(() => {
-    if (status === 'loading') return; // ✅ Don't fetch while loading
+    if (status === 'loading') return;
     
     if (session) {
       fetchCart();
@@ -48,14 +47,52 @@ export function CartProvider({ children }) {
       return false;
     }
 
+    // ✅ DEBUG: Log what's being sent
+    console.log('🔍 CartContext - addToCart received:', {
+      productId,
+      variant,
+      variantType: typeof variant,
+      variantKeys: variant ? Object.keys(variant) : 'empty',
+      quantity
+    });
+
     try {
+      // ✅ Ensure variant is a plain object (convert from Map if needed)
+      let plainVariant = {};
+      if (variant) {
+        // If it's a Map or has toObject method (Mongoose Map)
+        if (typeof variant === 'object') {
+          if (variant.toObject && typeof variant.toObject === 'function') {
+            plainVariant = variant.toObject();
+          } else if (variant.constructor && variant.constructor.name === 'Map') {
+            plainVariant = Object.fromEntries(variant);
+          } else {
+            plainVariant = { ...variant };
+          }
+        }
+      }
+
+      // ✅ DEBUG: Log the final variant being sent
+      console.log('🔍 CartContext - sending to API:', {
+        productId,
+        variant: plainVariant,
+        quantity
+      });
+
       const response = await fetch('/api/cart', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, variant, quantity }),
+        body: JSON.stringify({ 
+          productId, 
+          variant: plainVariant, 
+          quantity 
+        }),
       });
 
       const data = await response.json();
+
+      // ✅ DEBUG: Log API response
+      console.log('🔍 CartContext - API response:', data);
 
       if (data.success) {
         setCart(data.cart);
@@ -75,10 +112,24 @@ export function CartProvider({ children }) {
 
   const updateQuantity = async (productId, variant, quantity) => {
     try {
+      // ✅ Ensure variant is a plain object
+      let plainVariant = {};
+      if (variant) {
+        if (typeof variant === 'object') {
+          if (variant.toObject && typeof variant.toObject === 'function') {
+            plainVariant = variant.toObject();
+          } else if (variant.constructor && variant.constructor.name === 'Map') {
+            plainVariant = Object.fromEntries(variant);
+          } else {
+            plainVariant = { ...variant };
+          }
+        }
+      }
+
       const response = await fetch('/api/cart', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId, variant, quantity }),
+        body: JSON.stringify({ productId, variant: plainVariant, quantity }),
       });
 
       const data = await response.json();
@@ -98,7 +149,21 @@ export function CartProvider({ children }) {
 
   const removeFromCart = async (productId, variant) => {
     try {
-      const variantString = JSON.stringify(variant);
+      // ✅ Ensure variant is a plain object
+      let plainVariant = {};
+      if (variant) {
+        if (typeof variant === 'object') {
+          if (variant.toObject && typeof variant.toObject === 'function') {
+            plainVariant = variant.toObject();
+          } else if (variant.constructor && variant.constructor.name === 'Map') {
+            plainVariant = Object.fromEntries(variant);
+          } else {
+            plainVariant = { ...variant };
+          }
+        }
+      }
+
+      const variantString = JSON.stringify(plainVariant);
       const response = await fetch(
         `/api/cart?productId=${productId}&variant=${encodeURIComponent(variantString)}`,
         { method: 'DELETE' }

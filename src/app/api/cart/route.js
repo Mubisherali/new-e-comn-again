@@ -26,11 +26,10 @@ export async function GET() {
     let cart = await Cart.findOne({ user: session.user.id })
       .populate({
         path: "items.product",
-        select: "name thumbnail category",
+        select: "name thumbnail category productType",
       });
 
     if (!cart) {
-      // Create empty cart for user
       cart = await Cart.create({
         user: session.user.id,
         items: [],
@@ -58,6 +57,12 @@ export async function GET() {
 // ============================================
 // POST: Add item to cart
 // ============================================
+// ============================================
+// POST: Add item to cart
+// ============================================
+// ============================================
+// POST: Add item to cart
+// ============================================
 export async function POST(request) {
   try {
     const session = await getServerSession(authOptions);
@@ -74,11 +79,11 @@ export async function POST(request) {
 
     const { productId, variant, quantity = 1 } = await request.json();
 
-    if (!productId || !variant) {
+    if (!productId) {
       return Response.json(
         {
           success: false,
-          message: "Product ID and variant are required",
+          message: "Product ID is required",
         },
         { status: 400 }
       );
@@ -86,7 +91,6 @@ export async function POST(request) {
 
     await connectDB();
 
-    // Check if product exists
     const product = await Product.findById(productId);
     if (!product) {
       return Response.json(
@@ -98,35 +102,66 @@ export async function POST(request) {
       );
     }
 
-    // Find the variant and get price
-    let variantPrice = 0;
-    let variantFound = false;
+    let productPrice = 0;
+    let productVariant = {};
+
+    // ✅ Simple product
+    if (product.productType === "simple") {
+      productPrice = product.price || 0;
+      productVariant = {};
+    }
     
-    if (product.variants && product.variants.length > 0) {
-      for (const v of product.variants) {
-        // Compare variant attributes
-        const match = Object.keys(variant).every(
-          (key) => v.attributes && v.attributes.get(key) === variant[key]
+    // ✅ Variant product
+    else if (product.productType === "variant") {
+      if (!variant || Object.keys(variant).length === 0) {
+        return Response.json(
+          {
+            success: false,
+            message: "Please select a variant",
+          },
+          { status: 400 }
         );
-        if (match) {
-          variantPrice = v.price;
+      }
+
+      let variantFound = false;
+      
+      for (const v of product.variants) {
+        // ✅ Convert Map to plain object
+        let vAttrs = v.attributes;
+        
+        // If it's a Map, convert to object
+        if (vAttrs && typeof vAttrs === 'object') {
+          if (vAttrs instanceof Map) {
+            vAttrs = Object.fromEntries(vAttrs);
+          } else if (vAttrs.toObject && typeof vAttrs.toObject === 'function') {
+            vAttrs = vAttrs.toObject();
+          }
+        }
+
+        // ✅ Compare using JSON.stringify (simple and reliable)
+        const variantStr = JSON.stringify(variant);
+        const vAttrsStr = JSON.stringify(vAttrs);
+        
+        if (variantStr === vAttrsStr) {
+          productPrice = v.price;
+          productVariant = variant;
           variantFound = true;
           break;
         }
       }
+
+      if (!variantFound) {
+        return Response.json(
+          {
+            success: false,
+            message: "Variant not found",
+          },
+          { status: 404 }
+        );
+      }
     }
 
-    if (!variantFound) {
-      return Response.json(
-        {
-          success: false,
-          message: "Variant not found",
-        },
-        { status: 404 }
-      );
-    }
-
-    // Get or create cart
+    // ✅ Get or create cart
     let cart = await Cart.findOne({ user: session.user.id });
 
     if (!cart) {
@@ -138,23 +173,23 @@ export async function POST(request) {
       });
     }
 
-    // Check if item already exists (same product + same variant)
+    // ✅ Check if item exists in cart
+    const variantKey = product.productType === "simple" ? {} : productVariant;
+    
     const existingItemIndex = cart.items.findIndex(
       (item) =>
         item.product.toString() === productId &&
-        JSON.stringify(item.variant) === JSON.stringify(variant)
+        JSON.stringify(item.variant || {}) === JSON.stringify(variantKey)
     );
 
     if (existingItemIndex > -1) {
-      // Update existing item quantity
       cart.items[existingItemIndex].quantity += quantity;
     } else {
-      // Add new item
       cart.items.push({
         product: productId,
-        variant,
+        variant: variantKey,
         quantity,
-        price: variantPrice,
+        price: productPrice,
         productSnapshot: {
           name: product.name,
           thumbnail: product.thumbnail,
@@ -163,7 +198,7 @@ export async function POST(request) {
       });
     }
 
-    // Recalculate totals
+    // ✅ Recalculate totals
     let totalPrice = 0;
     let totalItems = 0;
     for (const item of cart.items) {
@@ -175,10 +210,10 @@ export async function POST(request) {
 
     await cart.save();
 
-    // Populate product details
+    // ✅ Populate and return
     await cart.populate({
       path: "items.product",
-      select: "name thumbnail category",
+      select: "name thumbnail category productType",
     });
 
     return Response.json({
@@ -217,11 +252,11 @@ export async function PUT(request) {
 
     const { productId, variant, quantity } = await request.json();
 
-    if (!productId || !variant || quantity === undefined) {
+    if (!productId || quantity === undefined) {
       return Response.json(
         {
           success: false,
-          message: "Product ID, variant, and quantity are required",
+          message: "Product ID and quantity are required",
         },
         { status: 400 }
       );
@@ -251,10 +286,12 @@ export async function PUT(request) {
       );
     }
 
+    const variantKey = variant || {};
+
     const itemIndex = cart.items.findIndex(
       (item) =>
         item.product.toString() === productId &&
-        JSON.stringify(item.variant) === JSON.stringify(variant)
+        JSON.stringify(item.variant || {}) === JSON.stringify(variantKey)
     );
 
     if (itemIndex === -1) {
@@ -268,14 +305,11 @@ export async function PUT(request) {
     }
 
     if (quantity === 0) {
-      // Remove item
       cart.items.splice(itemIndex, 1);
     } else {
-      // Update quantity
       cart.items[itemIndex].quantity = quantity;
     }
 
-    // Recalculate totals
     let totalPrice = 0;
     let totalItems = 0;
     for (const item of cart.items) {
@@ -287,10 +321,9 @@ export async function PUT(request) {
 
     await cart.save();
 
-    // Populate product details
     await cart.populate({
       path: "items.product",
-      select: "name thumbnail category",
+      select: "name thumbnail category productType",
     });
 
     return Response.json({
@@ -331,28 +364,29 @@ export async function DELETE(request) {
     const productId = searchParams.get("productId");
     const variant = searchParams.get("variant");
 
-    if (!productId || !variant) {
+    if (!productId) {
       return Response.json(
         {
           success: false,
-          message: "Product ID and variant are required",
+          message: "Product ID is required",
         },
         { status: 400 }
       );
     }
 
-    // Parse variant from JSON string
-    let parsedVariant;
-    try {
-      parsedVariant = JSON.parse(variant);
-    } catch {
-      return Response.json(
-        {
-          success: false,
-          message: "Invalid variant format",
-        },
-        { status: 400 }
-      );
+    let parsedVariant = {};
+    if (variant) {
+      try {
+        parsedVariant = JSON.parse(variant);
+      } catch {
+        return Response.json(
+          {
+            success: false,
+            message: "Invalid variant format",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     await connectDB();
@@ -372,7 +406,7 @@ export async function DELETE(request) {
     const itemIndex = cart.items.findIndex(
       (item) =>
         item.product.toString() === productId &&
-        JSON.stringify(item.variant) === JSON.stringify(parsedVariant)
+        JSON.stringify(item.variant || {}) === JSON.stringify(parsedVariant)
     );
 
     if (itemIndex === -1) {
@@ -387,7 +421,6 @@ export async function DELETE(request) {
 
     cart.items.splice(itemIndex, 1);
 
-    // Recalculate totals
     let totalPrice = 0;
     let totalItems = 0;
     for (const item of cart.items) {
@@ -399,10 +432,9 @@ export async function DELETE(request) {
 
     await cart.save();
 
-    // Populate product details
     await cart.populate({
       path: "items.product",
-      select: "name thumbnail category",
+      select: "name thumbnail category productType",
     });
 
     return Response.json({
