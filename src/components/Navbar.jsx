@@ -123,8 +123,7 @@ export default function Navbar() {
     }
   };
 
-  // ✅ Fixed: Handle product click - Navigate to shop with search query
-  const handleResultClick = (productId) => {
+  const handleResultClick = () => {
     const query = searchQuery.trim();
     if (query) {
       router.push(`/shop?search=${encodeURIComponent(query)}`);
@@ -283,7 +282,7 @@ export default function Navbar() {
                           return (
                             <button
                               key={productId}
-                              onClick={() => handleResultClick(productId)}
+                              onClick={handleResultClick}
                               className="w-full flex items-center gap-3 px-4 py-3 hover:bg-indigo-50 transition-colors text-left border-b border-gray-50 last:border-0"
                             >
                               {thumbnail ? (
@@ -311,12 +310,7 @@ export default function Navbar() {
                           );
                         })}
                         <button
-                          onClick={() => {
-                            router.push(`/shop?search=${encodeURIComponent(searchQuery)}`);
-                            setIsSearchOpen(false);
-                            setIsSearchExpanded(false);
-                            setSearchQuery('');
-                          }}
+                          onClick={handleResultClick}
                           className="w-full px-4 py-2.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors text-center"
                         >
                           View all {searchResults.length} results →
@@ -326,12 +320,7 @@ export default function Navbar() {
                       <div className="p-4 text-center text-gray-500 text-sm">
                         <span>No products found for "<strong>{searchQuery}</strong>"</span>
                         <button
-                          onClick={() => {
-                            router.push(`/shop?search=${encodeURIComponent(searchQuery)}`);
-                            setIsSearchOpen(false);
-                            setIsSearchExpanded(false);
-                            setSearchQuery('');
-                          }}
+                          onClick={handleResultClick}
                           className="block mx-auto mt-2 text-indigo-600 hover:underline text-sm"
                         >
                           Search for "{searchQuery}" anyway →
@@ -474,9 +463,9 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* ✅ Mobile Search Bar */}
+        {/* ✅ Mobile Search Bar - Fixed */}
         {isMobileSearchOpen && (
-          <div className="lg:hidden py-4 border-t border-gray-100">
+          <div className="lg:hidden py-4 border-t border-gray-100 relative z-50 bg-white">
             <form onSubmit={handleSearchSubmit} className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
@@ -487,6 +476,7 @@ export default function Navbar() {
                 placeholder="Search products..."
                 className="w-full pl-9 pr-20 py-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all duration-200"
                 onFocus={() => searchQuery.length >= 2 && setIsSearchOpen(true)}
+                autoFocus
               />
               <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 <button
@@ -509,9 +499,9 @@ export default function Navbar() {
               </div>
             </form>
 
-            {/* ✅ Mobile Search Results - Fixed click handler */}
+            {/* ✅ Mobile Search Results - Fixed click issue */}
             {isSearchOpen && searchResults.length > 0 && (
-              <div className="mt-2 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto">
+              <div className="mt-2 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden max-h-60 overflow-y-auto relative z-50">
                 {searchResults.map((product) => {
                   const productId = product._id || product.id;
                   const thumbnail = product.thumbnail || product.images?.[0] || null;
@@ -520,8 +510,9 @@ export default function Navbar() {
                   return (
                     <button
                       key={productId}
-                      onClick={() => handleResultClick(productId)}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-indigo-50 transition-colors text-left border-b border-gray-50 last:border-0"
+                      onClick={handleResultClick}
+                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-indigo-50 transition-colors text-left border-b border-gray-50 last:border-0 cursor-pointer z-50 relative"
+                      type="button"
                     >
                       {thumbnail ? (
                         <img
@@ -548,16 +539,9 @@ export default function Navbar() {
                   );
                 })}
                 <button
-                  onClick={() => {
-                    const query = searchQuery.trim();
-                    if (query) {
-                      router.push(`/shop?search=${encodeURIComponent(query)}`);
-                      setIsMobileSearchOpen(false);
-                      setIsSearchOpen(false);
-                      setSearchQuery('');
-                    }
-                  }}
-                  className="w-full px-4 py-2.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors text-center"
+                  onClick={handleResultClick}
+                  className="w-full px-4 py-2.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors text-center cursor-pointer"
+                  type="button"
                 >
                   View all {searchResults.length} results →
                 </button>
