@@ -16,7 +16,7 @@ const OrderSchema = new mongoose.Schema(
         },
         variant: {
           type: mongoose.Schema.Types.Mixed,
-          required: true,
+          default: {}, // ✅ Allow empty object for simple products
         },
         quantity: {
           type: Number,
@@ -83,9 +83,6 @@ const OrderSchema = new mongoose.Schema(
     },
   }
 );
-
-// ❌ REMOVE the pre-save hook entirely
-// Generate order number in the API instead
 
 const Order = mongoose.models.Order || mongoose.model("Order", OrderSchema);
 export default Order;

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useCart } from '@/context/CartContext';
 
-// ✅ Create a separate component that uses useSearchParams
 function OrderConfirmationContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -72,7 +71,8 @@ function OrderConfirmationContent() {
       const orderData = {
         items: items.map(item => ({
           product: item.productId,
-          variant: item.variant,
+          // ✅ Handle both simple and variant products
+          variant: item.variant || {}, // Empty object for simple products
           quantity: item.quantity,
           price: item.price,
           productSnapshot: item.productSnapshot || {},
@@ -102,7 +102,7 @@ function OrderConfirmationContent() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               productId: item.productId,
-              variant: item.variant,
+              variant: item.variant || {},
             }),
           });
         }
@@ -311,7 +311,6 @@ function OrderConfirmationContent() {
   );
 }
 
-// ✅ Main component with Suspense boundary
 export default function OrderConfirmationPage() {
   return (
     <Suspense fallback={
