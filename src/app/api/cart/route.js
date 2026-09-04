@@ -343,9 +343,7 @@ export async function PUT(request) {
   }
 }
 
-// ============================================
 // DELETE: Remove item from cart
-// ============================================
 export async function DELETE(request) {
   try {
     const session = await getServerSession(authOptions);
@@ -374,6 +372,7 @@ export async function DELETE(request) {
       );
     }
 
+    // ✅ Parse variant from JSON string (if provided)
     let parsedVariant = {};
     if (variant) {
       try {
@@ -403,6 +402,7 @@ export async function DELETE(request) {
       );
     }
 
+    // ✅ Find and remove the specific item
     const itemIndex = cart.items.findIndex(
       (item) =>
         item.product.toString() === productId &&
@@ -419,8 +419,10 @@ export async function DELETE(request) {
       );
     }
 
+    // ✅ Remove only this item
     cart.items.splice(itemIndex, 1);
 
+    // ✅ Recalculate totals
     let totalPrice = 0;
     let totalItems = 0;
     for (const item of cart.items) {
@@ -432,6 +434,7 @@ export async function DELETE(request) {
 
     await cart.save();
 
+    // Populate product details
     await cart.populate({
       path: "items.product",
       select: "name thumbnail category productType",

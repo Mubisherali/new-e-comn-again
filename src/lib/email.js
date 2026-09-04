@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import { render } from '@react-email/components';
 import OrderConfirmationEmail from '@/emails/OrderConfirmation';
+import AdminOrderNotification from '@/emails/AdminOrderNotification';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
