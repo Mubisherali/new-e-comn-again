@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 import { connectDB } from "@/lib/mongodb";
 import Order from "@/models/Order";
+import { sendAdminNotification, sendOrderConfirmation } from "@/lib/email";
 
 // ============================================
 // POST: Create new order
@@ -16,11 +17,18 @@ export async function POST(request) {
           success: false,
           message: "Please login first",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
-    const { items, totalPrice, totalItems, shippingAddress, paymentMethod, status } = await request.json();
+    const {
+      items,
+      totalPrice,
+      totalItems,
+      shippingAddress,
+      paymentMethod,
+      status,
+    } = await request.json();
 
     if (!items || items.length === 0) {
       return Response.json(
@@ -28,17 +36,21 @@ export async function POST(request) {
           success: false,
           message: "At least one item is required",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    if (!shippingAddress || !shippingAddress.fullName || !shippingAddress.address) {
+    if (
+      !shippingAddress ||
+      !shippingAddress.fullName ||
+      !shippingAddress.address
+    ) {
       return Response.json(
         {
           success: false,
           message: "Shipping address is required",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -47,8 +59,8 @@ export async function POST(request) {
     // ✅ Generate order number manually
     const date = new Date();
     const year = date.getFullYear().toString().slice(-2);
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
     const random = Math.floor(1000 + Math.random() * 9000);
     const orderNumber = `ORD-${year}${month}${day}-${random}`;
 
@@ -62,14 +74,21 @@ export async function POST(request) {
       status: status || "Pending",
       orderNumber, // ✅ Add the generated order number
     });
-
+    Promise.all([
+      sendOrderConfirmation(order).catch((err) =>
+        console.error("Customer email failed:", err),
+      ),
+      sendAdminNotification(order).catch((err) =>
+        console.error("Admin email failed:", err),
+      ),
+    ]);
     return Response.json(
       {
         success: true,
         message: "Order placed successfully",
         order,
       },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
     console.error("Order creation error:", error);
@@ -78,7 +97,7 @@ export async function POST(request) {
         success: false,
         message: error.message || "Something went wrong",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -93,7 +112,7 @@ export async function GET() {
           success: false,
           message: "Please login first",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -118,7 +137,7 @@ export async function GET() {
         success: false,
         message: error.message || "Something went wrong",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
