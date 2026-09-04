@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
@@ -7,19 +8,21 @@ import { CartProvider } from "@/context/CartContext";
 import Footer from "@/components/Footer";
 
 export default function RootLayout({ children }) {
+  const pathname = usePathname();
+  
+  // ✅ Check if current page is login or signup
+  const isAuthPage = pathname === '/login' || pathname === '/signup';
+
   return (
     <html lang="en">
-      <head>
-        <title>Nova — Premium Online Shopping</title>
-        <meta name="description" content="Shop the best products at amazing prices. Electronics, fashion, books & more. Fast delivery across Pakistan." />
-        <link rel="icon" href="/favicon.ico" />
-      </head>
       <body>
         <SessionProvider>
           <CartProvider>
-            <Navbar />
-            {children}
-            <Footer />
+            {/* ✅ Hide Navbar on auth pages */}
+            {!isAuthPage && <Navbar />}
+            <main>{children}</main>
+            {/* ✅ Hide Footer on auth pages */}
+            {!isAuthPage && <Footer />}
           </CartProvider>
         </SessionProvider>
       </body>

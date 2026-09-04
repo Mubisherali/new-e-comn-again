@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useCart } from '@/context/CartContext';
-import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Heart, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Heart, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function CartPage() {
   const { data: session, status } = useSession();
@@ -14,6 +15,8 @@ export default function CartPage() {
   const [updating, setUpdating] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [selectedItems, setSelectedItems] = useState({});
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [lastAddedItem, setLastAddedItem] = useState(null);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -27,18 +30,16 @@ export default function CartPage() {
     }
   }, [session]);
 
-  // ✅ Initialize selected items when cart changes - ONLY ONCE
   useEffect(() => {
     if (cart?.items && cart.items.length > 0) {
       const initialSelected = {};
       cart.items.forEach((item) => {
         const key = getItemKey(item);
-        // ✅ Default: select all items
         initialSelected[key] = true;
       });
       setSelectedItems(initialSelected);
     }
-  }, [cart?.items?.length]); // ✅ Only run when cart items count changes
+  }, [cart?.items?.length]);
 
   const getItemKey = (item) => {
     const productId = item.product?._id || item.product?.id || item.product;
@@ -84,7 +85,6 @@ export default function CartPage() {
     setRemoving(null);
     
     if (success) {
-      // ✅ Remove from selected items after successful removal
       const key = getItemKey({ product: { _id: productId, id: productId }, variant });
       setSelectedItems(prev => {
         const newState = { ...prev };
@@ -116,14 +116,40 @@ export default function CartPage() {
   });
   const hasSelectedItems = selectedCount > 0;
 
+  // Animation variants
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1,
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, x: -30 },
+    visible: {
+      opacity: 1,
+      x: 0,
+      transition: { type: 'spring', stiffness: 300, damping: 25 },
+    },
+    exit: {
+      opacity: 0,
+      x: 30,
+      transition: { duration: 0.3 },
+    },
+  };
+
   if (status === 'loading' || loading) {
     return (
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-8 pt-24">
         <div className="flex items-center justify-center py-20">
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-gray-500 text-sm">Loading cart...</p>
-          </div>
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+            className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full"
+          />
         </div>
       </div>
     );
@@ -132,26 +158,47 @@ export default function CartPage() {
   if (!cart || cart.items?.length === 0) {
     return (
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-8 pt-24">
-        <div className="text-center py-20 bg-gray-50 rounded-3xl border border-gray-100">
-          <div className="text-6xl mb-4">🛒</div>
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="text-center py-20 bg-gray-50 rounded-3xl border border-gray-100"
+        >
+          <motion.div
+            animate={{ 
+              scale: [1, 1.1, 1],
+              rotate: [0, -5, 5, -5, 0]
+            }}
+            transition={{ duration: 2, repeat: Infinity }}
+            className="text-6xl mb-4"
+          >
+            🛒
+          </motion.div>
           <h2 className="text-2xl font-light text-gray-800 mb-2">Your cart is empty</h2>
           <p className="text-gray-400 text-sm mb-6">Looks like you haven't added anything to your cart yet</p>
-          <Link
-            href="/shop"
-            className="inline-flex items-center gap-2 px-8 py-3.5 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors"
-          >
-            Start Shopping
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+            <Link
+              href="/shop"
+              className="inline-flex items-center gap-2 px-8 py-3.5 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 transition-colors"
+            >
+              Start Shopping
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </motion.div>
+        </motion.div>
       </div>
     );
   }
 
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-8 pt-24">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      {/* Header with Animation */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8"
+      >
         <div>
           <h1 className="text-2xl sm:text-3xl font-light tracking-tight text-gray-900">
             <span className="font-semibold">Shopping</span> Cart
@@ -159,27 +206,38 @@ export default function CartPage() {
           <p className="text-sm text-gray-500 mt-1">
             {itemCount} item{itemCount !== 1 ? 's' : ''} in your cart
             {hasSelectedItems && (
-              <span className="ml-2 text-indigo-600">
+              <motion.span
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="ml-2 text-indigo-600 inline-block"
+              >
                 ({selectedCount} selected for checkout)
-              </span>
+              </motion.span>
             )}
           </p>
         </div>
-        <Link
-          href="/shop"
-          className="text-sm text-gray-400 hover:text-indigo-600 transition-colors flex items-center gap-1 group"
-        >
-          Continue Shopping
-          <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-        </Link>
-      </div>
+        <motion.div whileHover={{ x: -5 }} transition={{ type: 'spring', stiffness: 300 }}>
+          <Link
+            href="/shop"
+            className="text-sm text-gray-400 hover:text-indigo-600 transition-colors flex items-center gap-1 group"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Continue Shopping
+          </Link>
+        </motion.div>
+      </motion.div>
 
       <div className="grid lg:grid-cols-3 gap-8">
         {/* Cart Items */}
         <div className="lg:col-span-2">
           {/* Select All */}
           {cart.items.length > 1 && (
-            <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 rounded-xl mb-4">
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="flex items-center gap-3 px-4 py-3 bg-gray-50 rounded-xl mb-4"
+            >
               <label className="flex items-center gap-2.5 cursor-pointer text-sm font-medium text-gray-700">
                 <input
                   type="checkbox"
@@ -192,189 +250,251 @@ export default function CartPage() {
               <span className="text-xs text-gray-400 ml-auto">
                 {cart.items.length} items
               </span>
-            </div>
+            </motion.div>
           )}
 
-          {/* Items */}
-          <div className="space-y-3">
-            {cart.items.map((item) => {
-              const product = item.product;
-              const productId = product?._id || product?.id || item.product;
-              const variantDisplay = Object.values(item.variant || {}).join(' / ');
-              const isUpdating = updating === productId;
-              const isRemoving = removing === productId;
-              const key = getItemKey(item);
-              const isSelected = selectedItems[key] || false;
+          {/* Items with Animation */}
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="space-y-3"
+          >
+            <AnimatePresence mode="wait">
+              {cart.items.map((item) => {
+                const product = item.product;
+                const productId = product?._id || product?.id || item.product;
+                const variantDisplay = Object.values(item.variant || {}).join(' / ');
+                const isUpdating = updating === productId;
+                const isRemoving = removing === productId;
+                const key = getItemKey(item);
+                const isSelected = selectedItems[key] || false;
 
-              return (
-                <div
-                  key={key}
-                  className={`group relative bg-white rounded-2xl border transition-all duration-300 overflow-hidden ${
-                    isSelected 
-                      ? 'border-indigo-200 shadow-sm shadow-indigo-100/50' 
-                      : 'border-gray-100 hover:border-gray-200'
-                  }`}
-                >
-                  <div className="flex items-start gap-4 p-4 sm:p-5">
-                    {/* Checkbox */}
-                    <label className="flex-shrink-0 pt-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => handleToggleSelect(item)}
-                        className="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-                      />
-                    </label>
-
-                    {/* Product Image */}
-                    <Link href={`/product/${productId}`} className="flex-shrink-0">
-                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-gray-50 overflow-hidden border border-gray-100">
-                        <img
-                          src={product?.thumbnail || item.productSnapshot?.thumbnail || '/placeholder.jpg'}
-                          alt={product?.name || item.productSnapshot?.name}
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                        />
-                      </div>
-                    </Link>
-
-                    {/* Product Info */}
-                    <div className="flex-1 min-w-0">
-                      <Link
-                        href={`/product/${productId}`}
-                        className="text-sm sm:text-base font-semibold text-gray-800 hover:text-indigo-600 transition-colors line-clamp-1"
+                return (
+                  <motion.div
+                    key={key}
+                    variants={itemVariants}
+                    exit="exit"
+                    layout
+                    className={`group relative bg-white rounded-2xl border transition-all duration-300 overflow-hidden ${
+                      isSelected 
+                        ? 'border-indigo-200 shadow-sm shadow-indigo-100/50' 
+                        : 'border-gray-100 hover:border-gray-200'
+                    }`}
+                  >
+                    <div className="flex items-start gap-4 p-4 sm:p-5">
+                      {/* Checkbox with animation */}
+                      <motion.label 
+                        className="flex-shrink-0 pt-1 cursor-pointer"
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
                       >
-                        {product?.name || item.productSnapshot?.name}
-                      </Link>
-                      
-                      {variantDisplay && (
-                        <p className="text-xs text-gray-400 mt-0.5">
-                          {variantDisplay}
-                        </p>
-                      )}
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelect(item)}
+                          className="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                        />
+                      </motion.label>
 
-                      <div className="flex flex-wrap items-center gap-3 mt-2">
-                        <span className="text-base font-bold text-indigo-600">
-                          ${(item.price * item.quantity).toFixed(2)}
-                        </span>
-                        <span className="text-xs text-gray-400">
-                          ${item.price.toFixed(2)} each
-                        </span>
+                      {/* Product Image with hover zoom */}
+                      <motion.div whileHover={{ scale: 1.05 }} className="flex-shrink-0">
+                        <Link href={`/product/${productId}`}>
+                          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-gray-50 overflow-hidden border border-gray-100">
+                            <img
+                              src={product?.thumbnail || item.productSnapshot?.thumbnail || '/placeholder.jpg'}
+                              alt={product?.name || item.productSnapshot?.name}
+                              className="w-full h-full object-cover transition-transform duration-300"
+                            />
+                          </div>
+                        </Link>
+                      </motion.div>
+
+                      {/* Product Info */}
+                      <div className="flex-1 min-w-0">
+                        <Link
+                          href={`/product/${productId}`}
+                          className="text-sm sm:text-base font-semibold text-gray-800 hover:text-indigo-600 transition-colors line-clamp-1"
+                        >
+                          {product?.name || item.productSnapshot?.name}
+                        </Link>
+                        
+                        {variantDisplay && (
+                          <p className="text-xs text-gray-400 mt-0.5">
+                            {variantDisplay}
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-3 mt-2">
+                          <span className="text-base font-bold text-indigo-600">
+                            ${(item.price * item.quantity).toFixed(2)}
+                          </span>
+                          <span className="text-xs text-gray-400">
+                            ${item.price.toFixed(2)} each
+                          </span>
+                        </div>
+
+                        {/* Quantity Controls */}
+                        <div className="flex items-center gap-1 mt-3">
+                          <motion.button
+                            whileTap={{ scale: 0.8 }}
+                            onClick={() => handleUpdateQuantity(productId, item.variant, item.quantity - 1)}
+                            disabled={isUpdating || item.quantity <= 1}
+                            className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </motion.button>
+                          <motion.span 
+                            key={item.quantity}
+                            initial={{ scale: 0.5, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            className="w-10 text-center text-sm font-medium text-gray-700"
+                          >
+                            {isUpdating ? '...' : item.quantity}
+                          </motion.span>
+                          <motion.button
+                            whileTap={{ scale: 0.8 }}
+                            onClick={() => handleUpdateQuantity(productId, item.variant, item.quantity + 1)}
+                            disabled={isUpdating}
+                            className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </motion.button>
+                        </div>
                       </div>
 
-                      {/* Quantity Controls */}
-                      <div className="flex items-center gap-1 mt-3">
-                        <button
-                          onClick={() => handleUpdateQuantity(productId, item.variant, item.quantity - 1)}
-                          disabled={isUpdating || item.quantity <= 1}
-                          className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="w-10 text-center text-sm font-medium text-gray-700">
-                          {isUpdating ? '...' : item.quantity}
-                        </span>
-                        <button
-                          onClick={() => handleUpdateQuantity(productId, item.variant, item.quantity + 1)}
-                          disabled={isUpdating}
-                          className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:border-indigo-400 hover:text-indigo-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      {/* Remove Button with animation */}
+                      <motion.button
+                        whileHover={{ scale: 1.1, color: '#ef4444' }}
+                        whileTap={{ scale: 0.8 }}
+                        onClick={() => handleRemoveItem(productId, item.variant)}
+                        disabled={isRemoving}
+                        className="flex-shrink-0 p-2 text-gray-400 hover:text-red-500 transition-colors hover:bg-red-50 rounded-xl"
+                      >
+                        {isRemoving ? (
+                          <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                      </motion.button>
                     </div>
 
-                    {/* Remove Button */}
-                    <button
-                      onClick={() => handleRemoveItem(productId, item.variant)}
-                      disabled={isRemoving}
-                      className="flex-shrink-0 p-2 text-gray-400 hover:text-red-500 transition-colors hover:bg-red-50 rounded-xl"
-                    >
-                      {isRemoving ? (
-                        <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Unselected Overlay */}
-                  {!isSelected && (
-                    <div className="absolute inset-0 bg-gray-50/60 pointer-events-none" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    {/* Unselected Overlay */}
+                    {!isSelected && (
+                      <motion.div 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="absolute inset-0 bg-gray-50/60 pointer-events-none"
+                      />
+                    )}
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
         </div>
 
-        {/* Order Summary */}
+        {/* Order Summary with Animation */}
         <div className="lg:col-span-1">
-          <div className="sticky top-24 bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+          <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="sticky top-24 bg-white rounded-2xl border border-gray-200 shadow-sm p-6"
+          >
             <h3 className="text-lg font-semibold text-gray-900 mb-5 pb-4 border-b border-gray-100">
               Order Summary
             </h3>
 
             {!hasSelectedItems ? (
-              <div className="text-center py-8">
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="text-center py-8"
+              >
                 <div className="text-4xl mb-3">📦</div>
                 <p className="text-sm text-gray-500">No items selected</p>
                 <p className="text-xs text-gray-400 mt-1">Select items to proceed to checkout</p>
-              </div>
+              </motion.div>
             ) : (
               <>
-                <div className="flex items-center justify-between text-sm text-gray-600 mb-2">
-                  <span>Selected Items</span>
-                  <span className="font-medium">{selectedCount}</span>
-                </div>
+                <motion.div 
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                  className="space-y-2"
+                >
+                  <div className="flex items-center justify-between text-sm text-gray-600">
+                    <span>Selected Items</span>
+                    <span className="font-medium">{selectedCount}</span>
+                  </div>
 
-                <div className="flex items-center justify-between text-sm text-gray-600 mb-2">
-                  <span>Subtotal</span>
-                  <span className="font-medium">${selectedPrice.toFixed(2)}</span>
-                </div>
+                  <div className="flex items-center justify-between text-sm text-gray-600">
+                    <span>Subtotal</span>
+                    <span className="font-medium">${selectedPrice.toFixed(2)}</span>
+                  </div>
 
-                <div className="flex items-center justify-between text-sm text-gray-600 mb-4">
-                  <span>Shipping</span>
-                  <span className="text-green-600 font-medium">Free</span>
-                </div>
+                  <div className="flex items-center justify-between text-sm text-gray-600 mb-4">
+                    <span>Shipping</span>
+                    <span className="text-green-600 font-medium">Free</span>
+                  </div>
+                </motion.div>
 
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100 mb-6">
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.4, type: 'spring', stiffness: 300 }}
+                  className="flex items-center justify-between pt-4 border-t border-gray-100 mb-6"
+                >
                   <span className="text-lg font-semibold text-gray-900">Total</span>
                   <span className="text-2xl font-bold text-indigo-600">
                     ${selectedPrice.toFixed(2)}
                   </span>
-                </div>
+                </motion.div>
 
-                <Link
-                  href={`/checkout?items=${encodeURIComponent(JSON.stringify(
-                    cart.items
-                      .filter(item => selectedItems[getItemKey(item)])
-                      .map(item => ({
-                        productId: item.product?._id || item.product?.id || item.product,
-                        variant: item.variant,
-                        quantity: item.quantity,
-                        price: item.price,
-                        productSnapshot: {
-                          name: item.product?.name || item.productSnapshot?.name || 'Product',
-                          thumbnail: item.product?.thumbnail || item.productSnapshot?.thumbnail || '',
-                          category: item.product?.category || item.productSnapshot?.category || '',
-                        }
-                      }))
-                  ))}`}
-                  className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200"
+                <motion.div
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                 >
-                  Proceed to Checkout
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                  <Link
+                    href={`/checkout?items=${encodeURIComponent(JSON.stringify(
+                      cart.items
+                        .filter(item => selectedItems[getItemKey(item)])
+                        .map(item => ({
+                          productId: item.product?._id || item.product?.id || item.product,
+                          variant: item.variant,
+                          quantity: item.quantity,
+                          price: item.price,
+                          productSnapshot: {
+                            name: item.product?.name || item.productSnapshot?.name || 'Product',
+                            thumbnail: item.product?.thumbnail || item.productSnapshot?.thumbnail || '',
+                            category: item.product?.category || item.productSnapshot?.category || '',
+                          }
+                        }))
+                    ))}`}
+                    className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-colors shadow-sm shadow-indigo-200"
+                  >
+                    Proceed to Checkout
+                    <motion.span
+                      animate={{ x: [0, 5, 0] }}
+                      transition={{ duration: 1.5, repeat: Infinity }}
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                    </motion.span>
+                  </Link>
+                </motion.div>
 
-                <Link
-                  href="/shop"
-                  className="block text-center text-sm text-gray-400 hover:text-indigo-600 transition-colors mt-3"
-                >
-                  Continue Shopping →
-                </Link>
+                <motion.div whileHover={{ x: 5 }}>
+                  <Link
+                    href="/shop"
+                    className="block text-center text-sm text-gray-400 hover:text-indigo-600 transition-colors mt-3"
+                  >
+                    Continue Shopping →
+                  </Link>
+                </motion.div>
               </>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>
