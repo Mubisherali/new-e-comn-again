@@ -333,7 +333,7 @@ export default function AddProductPage() {
   };
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '40px auto', padding: '20px' }}>
+    <div className='m-auto mt-34' style={{ maxWidth: '1200px', padding: '20px' }}>
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '40px' }}>
         {/* Left: Form */}
         <div>
