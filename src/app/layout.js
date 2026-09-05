@@ -15,10 +15,11 @@ export default function RootLayout({ children }) {
 
   return (
     <html lang="en">
-      <body>
+      <body >
         <SessionProvider>
           <CartProvider>
             {/* ✅ Hide Navbar on auth pages */}
+            
             {!isAuthPage && <Navbar />}
             <main>{children}</main>
             {/* ✅ Hide Footer on auth pages */}
