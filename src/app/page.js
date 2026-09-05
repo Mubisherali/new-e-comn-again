@@ -1,3 +1,4 @@
+'i'
 import BrandHighlights from "@/components/BrandHighlights";
 import CategoryShowcase from "@/components/CategoryShowcase";
 import FeaturedProducts from "@/components/FeaturedProducts";

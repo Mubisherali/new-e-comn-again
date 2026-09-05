@@ -2,43 +2,75 @@ import Link from "next/link";
 import { connectDB } from "@/lib/mongodb";
 import Product from "@/models/Product";
 
-// Category images (Replace with your own images)
 const categoryImages = {
-  Electronics: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&h=600&fit=crop&crop=center",
-  Clothing: "https://images.unsplash.com/photo-1445205170230-053b83016050?w=800&h=600&fit=crop&crop=center",
-  Books: "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=800&h=600&fit=crop&crop=center",
-  "Home & Garden": "https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&h=600&fit=crop&crop=center",
-  Beauty: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=800&h=600&fit=crop&crop=center",
-  Sports: "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=800&h=600&fit=crop&crop=center",
-  Toys: "https://images.unsplash.com/photo-1558060370-d6441d64758a?w=800&h=600&fit=crop&crop=center",
-  Other: "https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=800&h=600&fit=crop&crop=center",
+  Electronics:
+    "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=1000&h=800&fit=crop&crop=center",
+
+  Clothing:
+    "https://images.unsplash.com/photo-1445205170230-053b83016050?w=1000&h=800&fit=crop&crop=center",
+
+  Books:
+    "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=1000&h=800&fit=crop&crop=center",
+
+  "Home & Garden":
+    "https://images.unsplash.com/photo-1618220179428-22790b461013?w=1000&h=800&fit=crop&crop=center",
+
+  Beauty:
+    "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=1000&h=800&fit=crop&crop=center",
+
+  Sports:
+    "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=1000&h=800&fit=crop&crop=center",
+
+  Toys:
+    "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dG95c3xlbnwwfDB8MHx8fDA%3D?w=1000&h=800&fit=crop&crop=center",
+
+  Other:
+    "https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=1000&h=800&fit=crop&crop=center",
 };
 
-const fallbackImage = "https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=800&h=600&fit=crop&crop=center";
+const fallbackImage =
+  "https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=1000&h=800&fit=crop&crop=center";
 
-// Category gradient overlays
-const categoryGradients = {
-  Electronics: "from-indigo-950/80 via-indigo-900/50 to-indigo-800/20",
-  Clothing: "from-pink-950/80 via-pink-900/50 to-pink-800/20",
-  Books: "from-amber-950/80 via-amber-900/50 to-amber-800/20",
-  "Home & Garden": "from-green-950/80 via-green-900/50 to-green-800/20",
-  Beauty: "from-rose-950/80 via-rose-900/50 to-rose-800/20",
-  Sports: "from-blue-950/80 via-blue-900/50 to-blue-800/20",
-  Toys: "from-yellow-950/80 via-yellow-900/50 to-yellow-800/20",
-  Other: "from-gray-950/80 via-gray-900/50 to-gray-800/20",
+const categoryLabels = {
+  Electronics: "Smart technology & devices",
+  Clothing: "Style for every occasion",
+  Books: "Stories worth discovering",
+  "Home & Garden": "Make your space yours",
+  Beauty: "Beauty & personal care",
+  Sports: "Gear for active living",
+  Toys: "Fun for every age",
+  Other: "More products to explore",
 };
 
-// Category accent colors
-const categoryAccents = {
-  Electronics: "text-indigo-400",
-  Clothing: "text-pink-400",
-  Books: "text-amber-400",
-  "Home & Garden": "text-green-400",
-  Beauty: "text-rose-400",
-  Sports: "text-blue-400",
-  Toys: "text-yellow-400",
-  Other: "text-gray-400",
-};
+const categoryNumbers = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+];
+
+function ArrowIcon({ className = "" }) {
+  return (
+    <svg
+      className={`h-4 w-4 ${className}`}
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M2.5 8h10m0 0-4-4m4 4-4 4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export default async function CategoryShowcase() {
   await connectDB();
@@ -47,153 +79,400 @@ export default async function CategoryShowcase() {
     {
       $group: {
         _id: "$category",
-        count: { $sum: 1 },
+        count: {
+          $sum: 1,
+        },
       },
     },
-    { $sort: { count: -1 } },
+    {
+      $sort: {
+        count: -1,
+      },
+    },
   ]);
 
-  const categories = categoriesData.map((item) => ({
-    name: item._id || "Other",
-    count: item.count,
-    image: categoryImages[item._id] || fallbackImage,
-    gradient: categoryGradients[item._id] || categoryGradients.Other,
-    accent: categoryAccents[item._id] || categoryAccents.Other,
-  }));
+  const categories = categoriesData.map((item, index) => {
+    const name = item._id || "Other";
+
+    return {
+      name,
+      count: item.count,
+      image: categoryImages[name] || fallbackImage,
+      description:
+        categoryLabels[name] || "Explore our collection",
+      number: categoryNumbers[index] || String(index + 1).padStart(2, "0"),
+    };
+  });
 
   if (categories.length === 0) {
     return (
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-16">
-        <div className="text-center py-16 bg-gray-50 rounded-3xl">
-          <p className="text-gray-500">No categories available yet.</p>
-          <p className="text-sm text-gray-400 mt-1">Add some products to see categories here.</p>
+      <section className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-10">
+        <div className="rounded-3xl bg-[#f5f5f7] px-6 py-20 text-center">
+          <p className="text-sm font-medium text-gray-500">
+            No categories available yet.
+          </p>
+
+          <p className="mt-1 text-xs text-gray-400">
+            Add some products to see categories here.
+          </p>
         </div>
       </section>
     );
   }
 
-  // Featured category (first one gets larger)
   const featuredCategory = categories[0];
   const remainingCategories = categories.slice(1);
 
+  const totalProducts = categories.reduce(
+    (total, category) => total + category.count,
+    0
+  );
+
   return (
-    <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-20">
-      {/* Section Header */}
-      <div className="flex items-center justify-between mb-10">
+    <section className="mx-auto max-w-[1440px] px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
+
+      {/* =====================================================
+          SECTION HEADER
+      ====================================================== */}
+
+      <div className="mb-10 flex items-end justify-between gap-6 sm:mb-12">
+
         <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">
-            ✦ Collections
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-light tracking-tight text-gray-900 mt-1">
-            Explore Our <span className="font-semibold text-indigo-600">Categories</span>
+
+          <div className="mb-3 flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+
+            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-indigo-600 sm:text-xs">
+              Shop by category
+            </span>
+          </div>
+
+          <h2 className="max-w-xl text-3xl font-light tracking-[-0.035em] text-gray-900 sm:text-4xl lg:text-5xl">
+            Find what fits
+            <br className="sm:hidden" />{" "}
+            <span className="font-semibold">
+              your lifestyle.
+            </span>
           </h2>
+
         </div>
+
+
+        {/* Desktop browse link */}
+
         <Link
           href="/shop"
-          className="hidden sm:flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors group"
+          className="group hidden items-center gap-2 pb-1 text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 transition-colors hover:text-indigo-600 sm:flex"
         >
-          Browse All
-          <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-          </svg>
+          Browse all
+
+          <ArrowIcon className="transition-transform duration-200 group-hover:translate-x-1" />
         </Link>
+
       </div>
 
-      {/* Featured Category - Large */}
+
+      {/* =====================================================
+          FEATURED CATEGORY
+      ====================================================== */}
+
       <Link
-        href={`/shop?category=${encodeURIComponent(featuredCategory.name)}`}
-        className="group relative overflow-hidden rounded-3xl aspect-[16/6] sm:aspect-[16/5] mb-4 bg-gray-900 hover:shadow-2xl transition-all duration-500 block"
+        href={`/shop?category=${encodeURIComponent(
+          featuredCategory.name
+        )}`}
+        className="
+          group
+          relative
+          mb-5
+          block
+          overflow-hidden
+          rounded-[24px]
+          bg-gray-900
+          sm:rounded-[28px]
+        "
       >
-        <div
-          className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-          style={{ backgroundImage: `url(${featuredCategory.image})` }}
-        />
-        <div className={`absolute inset-0 bg-gradient-to-r ${featuredCategory.gradient}`} />
-        
-        {/* Content */}
-        <div className="absolute inset-0 flex flex-col items-start justify-center p-8 sm:p-12">
-          <span className={`text-sm font-semibold uppercase tracking-[0.2em] ${featuredCategory.accent}`}>
-            Featured
-          </span>
-          <h3 className="text-3xl sm:text-5xl font-bold text-white mt-2 tracking-tight">
-            {featuredCategory.name}
-          </h3>
-          <p className="text-white/70 text-sm sm:text-base mt-1">
-            {featuredCategory.count} products available
-          </p>
-          <div className="mt-4 flex items-center gap-2 text-white/80 group-hover:text-white transition-colors">
-            <span className="text-sm font-medium">Shop Collection</span>
-            <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-            </svg>
+
+        <div className="relative aspect-[1.35/1] sm:aspect-[2.5/1] lg:aspect-[3.1/1]">
+
+          {/* Image */}
+
+          <img
+            src={featuredCategory.image}
+            alt={featuredCategory.name}
+            className="
+              absolute
+              inset-0
+              h-full
+              w-full
+              object-cover
+              transition-transform
+              duration-700
+              ease-out
+              group-hover:scale-[1.04]
+            "
+          />
+
+
+          {/* Dark overlay */}
+
+          <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/5" />
+
+
+          {/* Subtle indigo overlay */}
+
+          <div className="absolute inset-0 bg-gradient-to-r from-indigo-950/25 to-transparent" />
+
+
+          {/* Content */}
+
+          <div className="absolute inset-0 flex flex-col justify-between p-6 sm:p-9 lg:p-12">
+
+            {/* Top */}
+
+            <div className="flex items-start justify-between">
+
+              <div className="flex items-center gap-3">
+
+                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 text-[9px] font-semibold text-white backdrop-blur-sm">
+                  {featuredCategory.number}
+                </span>
+
+                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/60 sm:text-[10px]">
+                  Featured collection
+                </span>
+
+              </div>
+
+
+              <span className="hidden rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[9px] font-medium text-white/80 backdrop-blur-sm sm:block">
+                {featuredCategory.count} products
+              </span>
+
+            </div>
+
+
+            {/* Bottom */}
+
+            <div className="max-w-xl">
+
+              <p className="mb-2 text-xs font-medium text-white/60">
+                {featuredCategory.description}
+              </p>
+
+              <h3 className="text-3xl font-semibold tracking-[-0.04em] text-white sm:text-5xl lg:text-6xl">
+                {featuredCategory.name}
+              </h3>
+
+
+              <div className="mt-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-white">
+
+                <span>
+                  Explore collection
+                </span>
+
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-gray-900 transition-transform duration-300 group-hover:translate-x-1">
+                  <ArrowIcon />
+                </span>
+
+              </div>
+
+            </div>
+
           </div>
+
+
+          {/* Border */}
+
+          <div className="pointer-events-none absolute inset-3 rounded-[20px] border border-white/0 transition-colors duration-500 group-hover:border-white/15 sm:inset-4 sm:rounded-[22px]" />
+
         </div>
 
-        {/* Decorative border */}
-        <div className="absolute inset-3 rounded-2xl border border-white/0 group-hover:border-white/10 transition-all duration-500 pointer-events-none" />
       </Link>
 
-      {/* Remaining Categories - Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-        {remainingCategories.map((category) => (
-          <Link
-            key={category.name}
-            href={`/shop?category=${encodeURIComponent(category.name)}`}
-            className="group relative overflow-hidden rounded-2xl aspect-[4/3] bg-gray-200 hover:shadow-xl transition-all duration-500 block"
-          >
-            <div
-              className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-              style={{ backgroundImage: `url(${category.image})` }}
-            />
-            <div className={`absolute inset-0 bg-gradient-to-t ${category.gradient} transition-opacity duration-300`} />
 
-            {/* Category name with count */}
-            <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-              <h4 className="text-sm sm:text-base font-semibold tracking-tight group-hover:scale-105 transition-transform origin-bottom-left">
-                {category.name}
-              </h4>
-              <p className="text-xs text-white/60">
-                {category.count} items
-              </p>
-            </div>
+      {/* =====================================================
+          MOBILE FEATURED COUNT
+      ====================================================== */}
 
-            {/* Hover overlay with "Shop" button */}
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 bg-black/40">
-              <span className="px-4 py-2 text-xs font-medium text-white border border-white/30 rounded-full backdrop-blur-sm bg-white/10 hover:bg-white/20 transition-colors">
-                Shop Now →
-              </span>
-            </div>
+      <div className="mb-6 flex items-center justify-between sm:hidden">
 
-            <div className="absolute inset-2 rounded-xl border border-white/0 group-hover:border-white/10 transition-all duration-500 pointer-events-none" />
-          </Link>
-        ))}
+        <span className="text-[10px] uppercase tracking-[0.15em] text-gray-400">
+          {categories.length} categories
+        </span>
+
+        <span className="text-[10px] uppercase tracking-[0.15em] text-gray-400">
+          {totalProducts} products
+        </span>
+
       </div>
 
-      {/* Bottom Stats */}
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-gray-100">
-        <div className="flex items-center gap-6 text-sm text-gray-500">
-          <span className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-indigo-600" />
-            {categories.length} Categories
-          </span>
-          <span className="hidden sm:inline text-gray-300">|</span>
-          <span className="hidden sm:inline">
-            {categories.reduce((acc, cat) => acc + cat.count, 0)} Total Products
-          </span>
+
+      {/* =====================================================
+          CATEGORY GRID
+      ====================================================== */}
+
+      {remainingCategories.length > 0 && (
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+
+          {remainingCategories.map((category) => (
+
+            <Link
+              key={category.name}
+              href={`/shop?category=${encodeURIComponent(
+                category.name
+              )}`}
+              className="
+                group
+                relative
+                flex
+                min-h-[130px]
+                overflow-hidden
+                rounded-2xl
+                border
+                border-gray-100
+                bg-[#f7f7f8]
+                transition-all
+                duration-300
+                hover:-translate-y-0.5
+                hover:border-gray-200
+                hover:shadow-lg
+              "
+            >
+
+              {/* Image */}
+
+              <div className="absolute right-0 top-0 h-full w-[42%] overflow-hidden">
+
+                <img
+                  src={category.image}
+                  alt={category.name}
+                  className="
+                    h-full
+                    w-full
+                    object-cover
+                    opacity-90
+                    transition-transform
+                    duration-500
+                    group-hover:scale-105
+                  "
+                />
+
+                <div className="absolute inset-0 bg-gradient-to-r from-[#f7f7f8] via-[#f7f7f8]/40 to-transparent" />
+
+              </div>
+
+
+              {/* Content */}
+
+              <div className="relative z-10 flex w-[65%] flex-col justify-between p-5">
+
+                <div>
+
+                  <div className="mb-3 flex items-center gap-2">
+
+                    <span className="text-[9px] font-semibold tracking-[0.12em] text-gray-300">
+                      {category.number}
+                    </span>
+
+                    <span className="h-px w-5 bg-indigo-200" />
+
+                  </div>
+
+
+                  <h4 className="text-base font-semibold tracking-tight text-gray-900 transition-colors group-hover:text-indigo-600 sm:text-lg">
+                    {category.name}
+                  </h4>
+
+                  <p className="mt-1 line-clamp-1 text-[10px] text-gray-400 sm:text-xs">
+                    {category.description}
+                  </p>
+
+                </div>
+
+
+                <div className="mt-4 flex items-center justify-between">
+
+                  <span className="text-[10px] font-medium text-gray-400">
+                    {category.count}{" "}
+                    {category.count === 1 ? "product" : "products"}
+                  </span>
+
+
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition-all duration-300 group-hover:border-indigo-200 group-hover:bg-indigo-600 group-hover:text-white">
+
+                    <ArrowIcon className="h-3.5 w-3.5" />
+
+                  </span>
+
+                </div>
+
+              </div>
+
+            </Link>
+
+          ))}
+
         </div>
+
+      )}
+
+
+      {/* =====================================================
+          BOTTOM INFORMATION BAR
+      ====================================================== */}
+
+      <div className="mt-10 flex flex-col gap-4 border-t border-gray-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
+
+        <div className="flex items-center gap-5">
+
+          <div className="flex items-center gap-2">
+
+            <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
+
+            <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-gray-400">
+              {categories.length} Categories
+            </span>
+
+          </div>
+
+
+          <span className="hidden h-3 w-px bg-gray-200 sm:block" />
+
+
+          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-gray-400">
+            {totalProducts} Total Products
+          </span>
+
+        </div>
+
+
+        {/* Mobile browse */}
+
         <Link
           href="/shop"
-          className="text-sm font-medium text-indigo-600 hover:text-indigo-700 transition-colors flex items-center gap-1 group sm:hidden"
+          className="group flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-600 sm:hidden"
         >
-          Browse All
-          <span className="group-hover:translate-x-1 transition-transform">→</span>
+          Browse all
+
+          <ArrowIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
         </Link>
-        <div className="hidden sm:flex items-center gap-1 text-xs text-gray-400">
-          <span className="size-1.5 rounded-full bg-gray-300" />
-          <span className="size-1.5 rounded-full bg-indigo-600" />
-          <span className="size-1.5 rounded-full bg-gray-300" />
+
+
+        {/* Desktop decorative indicator */}
+
+        <div className="hidden items-center gap-1.5 sm:flex">
+
+          <span className="h-1.5 w-1.5 rounded-full bg-gray-200" />
+
+          <span className="h-1.5 w-5 rounded-full bg-indigo-600" />
+
+          <span className="h-1.5 w-1.5 rounded-full bg-gray-200" />
+
         </div>
+
       </div>
+
     </section>
   );
 }
