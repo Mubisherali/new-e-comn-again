@@ -294,7 +294,7 @@ export default function Footer() {
 
                 <li>
                   <Link
-                    href="#"
+                    href="/return-policy"
                     className="text-sm text-gray-500 hover:text-white transition-colors"
                   >
                     Returns Policy
@@ -303,7 +303,7 @@ export default function Footer() {
 
                 <li>
                   <Link
-                    href="#"
+                    href="/privacy-policy"
                     className="text-sm text-gray-500 hover:text-white transition-colors"
                   >
                     Privacy Policy
@@ -431,7 +431,7 @@ export default function Footer() {
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
 
               <Link
-                href="#"
+                href="/privacy-policy"
                 className="text-[11px] text-gray-600 hover:text-white transition-colors"
               >
                 Privacy Policy
