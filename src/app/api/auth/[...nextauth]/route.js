@@ -104,15 +104,32 @@ export const authOptions = {
   },
   
   pages: {
-    signIn: '/login',
-    signUp: '/signup',
+  signIn: '/login',
+  signUp: '/signup',
+},
+
+session: {
+  strategy: 'jwt',
+},
+
+// =========================================================
+// UNIQUE COOKIE NAME FOR NOVA
+// Prevents collision with NEXORA on the same localhost
+// =========================================================
+
+cookies: {
+  sessionToken: {
+    name: 'nova.session-token',
+    options: {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      secure: process.env.NODE_ENV === 'production',
+    },
   },
-  
-  session: {
-    strategy: 'jwt',
-  },
-  
-  secret: process.env.NEXTAUTH_SECRET,
+},
+
+secret: process.env.NEXTAUTH_SECRET,
 };
 
 const handler = NextAuth(authOptions);
