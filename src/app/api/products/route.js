@@ -210,6 +210,7 @@ export async function POST(req) {
 // ============================================
 // GET: Fetch all products with filters
 // ============================================
+
 export async function GET(request) {
   try {
     await connectDB();
@@ -240,43 +241,55 @@ export async function GET(request) {
       filter._id = { $ne: exclude };
     }
 
-    let sortOption = {};
-    switch (sort) {
-      case "newest":
-        sortOption = { createdAt: -1 };
-        break;
-      case "oldest":
-        sortOption = { createdAt: 1 };
-        break;
-      case "price-low":
-        sortOption = { minPrice: 1 };
-        break;
-      case "price-high":
-        sortOption = { minPrice: -1 };
-        break;
-      case "name":
-        sortOption = { name: 1 };
-        break;
-      default:
-        sortOption = { createdAt: -1 };
+    // 💡 Build the aggregation pipeline
+    let pipeline = [{ $match: filter }];
+
+    // 💡 If "newest" (default), we use $sample to randomly mix them up.
+    // Otherwise, we apply the specific sort requested.
+    if (sort === "newest") {
+      // Grabs up to 100 random products matching the filter
+      pipeline.push({ $sample: { size: 100 } });
+    } else {
+      let sortOption = {};
+      switch (sort) {
+        case "oldest": sortOption = { createdAt: 1 }; break;
+        case "price-low": sortOption = { minPrice: 1 }; break;
+        case "price-high": sortOption = { minPrice: -1 }; break;
+        case "name": sortOption = { name: 1 }; break;
+        default: sortOption = { _id: 1 };
+      }
+      pipeline.push({ $sort: sortOption });
     }
 
-    let query = Product.find(filter)
-      .sort(sortOption)
-      .select(
-        "name thumbnail minPrice maxPrice category discount isFeatured variants price stock productType totalStock"
-      );
-
+    // Apply limit if specified
     if (limit > 0) {
-      query = query.limit(limit);
+      pipeline.push({ $limit: limit });
     }
 
-    const products = await query;
+    // 💡 Project only the fields we need (same as .select())
+    pipeline.push({
+      $project: {
+        name: 1,
+        thumbnail: 1,
+        minPrice: 1,
+        maxPrice: 1,
+        category: 1,
+        discount: 1,
+        isFeatured: 1,
+        variants: 1,
+        price: 1,
+        stock: 1,
+        productType: 1,
+        totalStock: 1,
+      }
+    });
+
+    const products = await Product.aggregate(pipeline);
 
     // ✅ Transform products for consistent frontend display
-    const transformedProducts = products.map((product) => {
-      const productObj = product.toObject();
-
+    // Note: aggregate returns raw objects, not Mongoose docs, so no toObject() needed.
+    const transformedProducts = products.map((productObj) => {
+      
       // ✅ Calculate total stock based on product type
       let totalStock = 0;
       if (productObj.productType === "variant" && productObj.variants?.length > 0) {
@@ -296,6 +309,7 @@ export async function GET(request) {
 
       return {
         ...productObj,
+        _id: productObj._id.toString(), // Ensure ID is a string
         totalStock,
         displayPrice,
       };

@@ -71,26 +71,18 @@ const testimonials = [
 
 const slideVariants = {
   enter: (direction) => ({
-    x: direction > 0 ? 60 : -60,
+    x: direction > 0 ? 50 : -50,
     opacity: 0,
   }),
-
   center: {
     x: 0,
     opacity: 1,
-    transition: {
-      duration: 0.4,
-      ease: "easeOut",
-    },
+    transition: { duration: 0.5, ease: "easeOut" },
   },
-
   exit: (direction) => ({
-    x: direction < 0 ? 60 : -60,
+    x: direction < 0 ? 50 : -50,
     opacity: 0,
-    transition: {
-      duration: 0.25,
-      ease: "easeIn",
-    },
+    transition: { duration: 0.3, ease: "easeIn" },
   }),
 };
 
@@ -98,13 +90,7 @@ export default function Testimonials() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
 
-  /*
-   * Desktop: 3 testimonials
-   * Mobile/tablet: CSS still shows 3 cards in the page group.
-   * The section remains responsive because the cards stack on smaller screens.
-   */
   const itemsPerView = 3;
-
   const totalPages = Math.ceil(testimonials.length / itemsPerView);
 
   const currentItems = testimonials.slice(
@@ -131,7 +117,7 @@ export default function Testimonials() {
     [...Array(5)].map((_, index) => (
       <Star
         key={index}
-        className={`w-3.5 h-3.5 ${
+        className={`w-4 h-4 ${
           index < rating
             ? "text-yellow-400 fill-yellow-400"
             : "text-gray-200 fill-gray-200"
@@ -140,72 +126,53 @@ export default function Testimonials() {
     ));
 
   return (
-    <section className="relative overflow-hidden bg-gray-50/60 border-t border-gray-100">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-24 lg:py-28">
-
+    <section className="relative overflow-hidden bg-[#f8f8fa] py-20 sm:py-28">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+        
         {/* ================= HEADER ================= */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="max-w-2xl mb-12 sm:mb-14"
+          className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-16"
         >
-          <div className="flex items-center gap-2.5 mb-4">
-            <span className="w-7 h-px bg-[#4F39F6]" />
-
-            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] text-[#4F39F6]">
-              Customer Stories
-            </span>
-          </div>
-
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
-            <div>
-              <h2 className="text-3xl sm:text-4xl lg:text-[46px] leading-tight font-light tracking-tight text-gray-950">
-                Loved by{" "}
-                <span className="font-semibold text-[#4F39F6]">
-                  shoppers.
-                </span>
-              </h2>
-
-              <p className="mt-3 text-sm sm:text-base text-gray-500 leading-relaxed max-w-xl">
-                See why thousands of customers choose NOVA for quality
-                products and a better shopping experience.
-              </p>
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2.5 mb-4">
+              <span className="w-6 h-[2px] bg-indigo-600" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-indigo-600">
+                Customer Stories
+              </span>
             </div>
 
-            {/* Rating summary */}
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="flex items-center gap-1">
-                {[...Array(5)].map((_, index) => (
-                  <Star
-                    key={index}
-                    className="w-4 h-4 text-yellow-400 fill-yellow-400"
-                  />
-                ))}
-              </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl leading-tight font-light tracking-tight text-gray-900">
+              Loved by <span className="font-semibold text-gray-900">shoppers.</span>
+            </h2>
 
-              <div className="h-5 w-px bg-gray-200" />
+            <p className="mt-4 text-base text-gray-500 leading-relaxed max-w-xl">
+              See why thousands of customers choose NOVA for quality
+              products and a better shopping experience.
+            </p>
+          </div>
 
-              <div>
-                <p className="text-sm font-semibold text-gray-900">
-                  4.9 / 5
-                </p>
-                <p className="text-[10px] text-gray-400">
-                  Customer rating
-                </p>
-              </div>
+          {/* Rating summary */}
+          <div className="flex items-center gap-4 shrink-0 bg-white px-5 py-3 rounded-2xl shadow-sm border border-gray-100">
+            <div className="flex items-center gap-1">
+              {[...Array(5)].map((_, index) => (
+                <Star key={index} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+              ))}
+            </div>
+            <div className="h-6 w-px bg-gray-200" />
+            <div>
+              <p className="text-sm font-bold text-gray-900">4.9 / 5</p>
+              <p className="text-[10px] font-medium uppercase tracking-wider text-gray-400">Customer rating</p>
             </div>
           </div>
         </motion.div>
 
         {/* ================= TESTIMONIALS ================= */}
         <div className="relative">
-          <AnimatePresence
-            initial={false}
-            custom={direction}
-            mode="wait"
-          >
+          <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentIndex}
               custom={direction}
@@ -213,98 +180,73 @@ export default function Testimonials() {
               initial="enter"
               animate="center"
               exit="exit"
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
             >
-              {currentItems.map((testimonial, index) => (
-                <motion.article
+              {currentItems.map((testimonial) => (
+                <article
                   key={testimonial.id}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.35,
-                    delay: index * 0.08,
-                  }}
-                  className="group relative bg-white rounded-[1.5rem] border border-gray-100 p-6 sm:p-7 shadow-sm hover:shadow-lg hover:border-gray-200 transition-all duration-300"
+                  className="group flex flex-col justify-between rounded-2xl bg-white p-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)]"
                 >
-                  {/* Top row */}
-                  <div className="flex items-start justify-between mb-6">
-                    <div className="w-10 h-10 rounded-xl bg-[#4F39F6]/8 flex items-center justify-center">
-                      <Quote
-                        className="w-5 h-5 text-[#4F39F6]"
-                        strokeWidth={1.8}
-                      />
-                    </div>
-
+                  {/* Top row: Stars & Quote */}
+                  <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-1">
                       {renderStars(testimonial.rating)}
                     </div>
+                    <Quote className="w-8 h-8 text-indigo-50" fill="currentColor" strokeWidth={1} />
                   </div>
 
                   {/* Review */}
-                  <p className="text-[14px] sm:text-[15px] text-gray-600 leading-7 min-h-[126px]">
-                    “{testimonial.review}”
+                  <p className="text-[15px] sm:text-base italic text-gray-700 leading-relaxed mb-8 flex-1">
+                    "{testimonial.review}"
                   </p>
 
-                  {/* User */}
-                  <div className="mt-6 pt-5 border-t border-gray-100 flex items-center gap-3">
+                  {/* User Info */}
+                  <div className="flex items-center gap-4 mt-auto">
                     <img
                       src={testimonial.avatar}
                       alt={testimonial.name}
-                      className="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-sm"
+                      className="w-12 h-12 rounded-full object-cover ring-2 ring-indigo-50"
                     />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <p className="text-sm font-semibold text-gray-900 truncate">
+                        <p className="text-sm font-bold text-gray-900 truncate">
                           {testimonial.name}
                         </p>
-
-                        <BadgeCheck
-                          className="w-3.5 h-3.5 text-[#4F39F6] shrink-0"
-                          fill="currentColor"
-                          strokeWidth={1.5}
-                        />
+                        <BadgeCheck className="w-4 h-4 text-indigo-600 shrink-0" strokeWidth={2.5} />
                       </div>
-
-                      <p className="text-xs text-gray-400 truncate">
+                      <p className="text-xs text-gray-500 truncate mt-0.5">
                         {testimonial.role}
                       </p>
                     </div>
-
-                    <span className="text-[10px] text-gray-400 whitespace-nowrap">
-                      {testimonial.date}
-                    </span>
                   </div>
-
-                  {/* Bottom accent */}
-                  <div className="absolute left-6 right-6 bottom-0 h-px bg-transparent group-hover:bg-[#4F39F6]/30 transition-colors duration-300" />
-                </motion.article>
+                </article>
               ))}
             </motion.div>
           </AnimatePresence>
 
           {/* ================= NAVIGATION ================= */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-4 mt-9">
+            <div className="flex items-center justify-center gap-4 mt-12">
               <button
                 type="button"
                 onClick={prevSlide}
                 aria-label="Previous testimonials"
-                className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-[#4F39F6] hover:border-[#4F39F6]/30 hover:shadow-sm transition-all duration-200"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-gray-900 shadow-sm border border-gray-100 transition-all hover:bg-gray-900 hover:text-white hover:scale-105"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-5 h-5" />
               </button>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 {[...Array(totalPages)].map((_, index) => (
                   <button
                     key={index}
                     type="button"
                     onClick={() => goToSlide(index)}
-                    aria-label={`Go to testimonial page ${index + 1}`}
+                    aria-label={`Go to page ${index + 1}`}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
                       index === currentIndex
-                        ? "w-7 bg-[#4F39F6]"
+                        ? "w-8 bg-gray-900"
                         : "w-1.5 bg-gray-300 hover:bg-gray-400"
                     }`}
                   />
@@ -315,9 +257,9 @@ export default function Testimonials() {
                 type="button"
                 onClick={nextSlide}
                 aria-label="Next testimonials"
-                className="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-[#4F39F6] hover:border-[#4F39F6]/30 hover:shadow-sm transition-all duration-200"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-gray-900 shadow-sm border border-gray-100 transition-all hover:bg-gray-900 hover:text-white hover:scale-105"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           )}
@@ -329,24 +271,18 @@ export default function Testimonials() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="mt-12 sm:mt-14 flex flex-col sm:flex-row items-center justify-center gap-3 text-center"
+          className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-4 text-center"
         >
           <div className="flex items-center justify-center gap-2">
-            <div className="w-7 h-7 rounded-full bg-[#4F39F6]/8 flex items-center justify-center">
-              <BadgeCheck
-                className="w-4 h-4 text-[#4F39F6]"
-                strokeWidth={1.8}
-              />
-            </div>
-
-            <span className="text-xs sm:text-sm font-medium text-gray-600">
+            <BadgeCheck className="w-5 h-5 text-indigo-600" />
+            <span className="text-sm font-semibold text-gray-900">
               Trusted customer experiences
             </span>
           </div>
 
-          <span className="hidden sm:block w-1 h-1 rounded-full bg-gray-300" />
+          <span className="hidden sm:block w-1.5 h-1.5 rounded-full bg-gray-300" />
 
-          <span className="text-xs sm:text-sm text-gray-400">
+          <span className="text-sm text-gray-500">
             {testimonials.length}+ verified reviews
           </span>
         </motion.div>

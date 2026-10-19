@@ -24,7 +24,6 @@ export default function SpecialOffers() {
 
   useEffect(() => {
     const targetTime = new Date();
-
     targetTime.setDate(targetTime.getDate() + 1);
     targetTime.setHours(0, 0, 0, 0);
 
@@ -33,140 +32,98 @@ export default function SpecialOffers() {
       const difference = targetTime.getTime() - now.getTime();
 
       if (difference <= 0) {
-        setTimeLeft({
-          days: 0,
-          hours: 0,
-          minutes: 0,
-          seconds: 0,
-        });
-
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
         return;
       }
 
-      const days = Math.floor(
-        difference / (1000 * 60 * 60 * 24)
-      );
+      const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((difference / (1000 * 60)) % 60);
+      const seconds = Math.floor((difference / 1000) % 60);
 
-      const hours = Math.floor(
-        (difference / (1000 * 60 * 60)) % 24
-      );
-
-      const minutes = Math.floor(
-        (difference / (1000 * 60)) % 60
-      );
-
-      const seconds = Math.floor(
-        (difference / 1000) % 60
-      );
-
-      setTimeLeft({
-        days,
-        hours,
-        minutes,
-        seconds,
-      });
+      setTimeLeft({ days, hours, minutes, seconds });
     };
 
     updateCountdown();
-
     const interval = setInterval(updateCountdown, 1000);
-
     return () => clearInterval(interval);
   }, []);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText("SUMMER50");
-
       setCopied(true);
-
-      setTimeout(() => {
-        setCopied(false);
-      }, 2500);
+      setTimeout(() => setCopied(false), 2500);
     } catch (error) {
       console.error("Failed to copy coupon:", error);
     }
   };
 
   return (
-    <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-20">
-      <div className="relative overflow-hidden rounded-[2rem] bg-[#4F39F6] text-white">
-        {/* =====================================================
-            BACKGROUND DECORATION
-        ===================================================== */}
+    <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-24">
+      {/* 
+        Changed to a deep, rich dark theme with glowing accents for a premium feel.
+      */}
+      <div className="relative overflow-hidden rounded-[32px] bg-gray-950 text-white shadow-2xl">
+        
+        {/* Ambient Glows (Apple/Nike style) */}
+        <div className="pointer-events-none absolute -left-40 -top-40 h-[400px] w-[400px] rounded-full bg-indigo-600/30 blur-[100px]" />
+        <div className="pointer-events-none absolute -bottom-40 -right-20 h-[500px] w-[500px] rounded-full bg-purple-600/20 blur-[120px]" />
 
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute -top-32 -right-32 w-[420px] h-[420px] rounded-full bg-white/10 blur-3xl" />
-
-          <div className="absolute -bottom-40 -left-32 w-[450px] h-[450px] rounded-full bg-black/10 blur-3xl" />
-
-          <div
-            className="absolute inset-0 opacity-[0.07]"
-            style={{
-              backgroundImage:
-                "linear-gradient(rgba(255,255,255,0.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px)",
-              backgroundSize: "44px 44px",
-            }}
-          />
-        </div>
-
-        <div className="relative z-10 p-6 sm:p-8 lg:p-10 xl:p-12">
+        <div className="relative z-10 p-6 sm:p-10 lg:p-14">
+          
           {/* =====================================================
               TOP LABEL
           ===================================================== */}
-
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm">
-              <Flame className="w-4 h-4 text-white" />
-
-              <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em]">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/10 backdrop-blur-md">
+              <Flame className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/90">
                 Limited Time Offer
               </span>
             </div>
-
-            <div className="hidden sm:flex items-center gap-2 text-white/60 text-xs">
+            <div className="hidden sm:flex items-center gap-2 text-white/50 text-xs font-medium">
               <Zap className="w-3.5 h-3.5" />
-              Limited stock available
+              While stocks last
             </div>
           </div>
 
           {/* =====================================================
               MAIN CONTENT
           ===================================================== */}
-
-          <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-10 lg:gap-14 items-center">
-            {/* LEFT */}
+          <div className="grid lg:grid-cols-[1fr_0.8fr] gap-12 lg:gap-20 items-center">
+            
+            {/* LEFT: Text & CTA */}
             <div>
-              <p className="text-sm font-medium text-white/70 mb-3">
+              <p className="text-sm font-semibold tracking-wide text-indigo-400 mb-4 uppercase">
                 Summer Sale is live
               </p>
 
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight leading-[0.95]">
+              <h2 className="text-5xl sm:text-6xl lg:text-7xl font-light tracking-tighter leading-[1.05]">
                 Up to
                 <br />
-
-                <span className="font-bold">
+                <span className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400">
                   50% OFF
                 </span>
               </h2>
 
-              <p className="mt-5 max-w-xl text-sm sm:text-base text-white/75 leading-relaxed">
+              <p className="mt-6 max-w-md text-sm sm:text-base text-gray-400 leading-relaxed">
                 Upgrade your everyday essentials with exclusive
                 deals on electronics, accessories and more.
                 Don't wait — these prices won't last forever.
               </p>
 
-              {/* COUPON */}
-              <div className="mt-7">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50 mb-2">
-                  Your exclusive coupon
+              {/* COUPON TICKET */}
+              <div className="mt-8">
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-gray-500 mb-3">
+                  Use coupon code
                 </p>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white text-[#4F39F6] shadow-lg">
-                    <Tag className="w-4 h-4" />
-
-                    <span className="font-mono font-bold tracking-wider text-sm">
+                <div className="flex flex-wrap items-center gap-3">
+                  
+                  {/* Dashed Ticket Style */}
+                  <div className="relative inline-flex items-center gap-3 px-5 py-3 rounded-xl border border-dashed border-indigo-500/50 bg-indigo-500/10 backdrop-blur-sm">
+                    <Tag className="w-4 h-4 text-indigo-400" />
+                    <span className="font-mono text-lg font-bold tracking-[0.2em] text-white">
                       SUMMER50
                     </span>
                   </div>
@@ -174,82 +131,59 @@ export default function SpecialOffers() {
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white text-xs font-medium hover:bg-white/15 transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm font-semibold hover:bg-white/10 transition-colors backdrop-blur-md"
                   >
                     {copied ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        Copied
-                      </>
+                      <><Check className="w-4 h-4 text-emerald-400" /> Copied</>
                     ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        Copy code
-                      </>
+                      <><Copy className="w-4 h-4" /> Copy code</>
                     )}
                   </button>
                 </div>
               </div>
 
               {/* CTA */}
-              <div className="mt-7">
+              <div className="mt-10">
                 <Link
                   href="/shop?sort=price-low"
-                  className="group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-white text-[#4F39F6] text-sm font-semibold shadow-lg hover:shadow-xl hover:bg-gray-50 transition-all duration-200"
+                  className="group inline-flex h-14 items-center justify-center gap-3 rounded-full bg-white px-8 text-sm font-bold text-gray-950 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
                 >
                   Shop the sale
-
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
             </div>
 
-            {/* RIGHT - COUNTDOWN */}
-            <div className="lg:pl-4">
-              <div className="rounded-2xl sm:rounded-3xl bg-white/10 border border-white/15 backdrop-blur-sm p-5 sm:p-7">
-                <div className="flex items-center gap-2 mb-5">
-                  <Clock3 className="w-4 h-4 text-white/70" />
-
-                  <span className="text-xs font-medium text-white/70">
+            {/* RIGHT: COUNTDOWN */}
+            <div>
+              <div className="rounded-3xl bg-white/5 border border-white/10 backdrop-blur-xl p-6 sm:p-8">
+                <div className="flex items-center gap-2 mb-6">
+                  <Clock3 className="w-4 h-4 text-gray-400" />
+                  <span className="text-xs font-semibold uppercase tracking-widest text-gray-400">
                     Offer ends in
                   </span>
                 </div>
 
                 <div className="grid grid-cols-4 gap-2 sm:gap-3">
                   {[
-                    {
-                      value: timeLeft.days,
-                      label: "Days",
-                    },
-                    {
-                      value: timeLeft.hours,
-                      label: "Hours",
-                    },
-                    {
-                      value: timeLeft.minutes,
-                      label: "Min",
-                    },
-                    {
-                      value: timeLeft.seconds,
-                      label: "Sec",
-                    },
+                    { value: timeLeft.days, label: "Days" },
+                    { value: timeLeft.hours, label: "Hours" },
+                    { value: timeLeft.minutes, label: "Min" },
+                    { value: timeLeft.seconds, label: "Sec" },
                   ].map((item, index) => (
-                    <div
-                      key={item.label}
-                      className="relative"
-                    >
-                      <div className="rounded-xl bg-white px-2 py-4 sm:py-5 text-center">
-                        <span className="block text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-gray-900">
+                    <div key={item.label} className="relative">
+                      {/* Cleaner, darker tiles */}
+                      <div className="flex flex-col items-center justify-center rounded-xl bg-gray-900 border border-white/5 py-4 shadow-inner">
+                        <span className="block text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tighter text-white">
                           {String(item.value).padStart(2, "0")}
                         </span>
-
-                        <span className="block mt-1 text-[8px] sm:text-[9px] font-semibold uppercase tracking-[0.15em] text-gray-400">
+                        <span className="block mt-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-gray-500">
                           {item.label}
                         </span>
                       </div>
 
                       {index < 3 && (
-                        <span className="hidden sm:block absolute -right-2 top-1/2 -translate-y-1/2 text-white/50 font-bold">
+                        <span className="hidden sm:block absolute -right-2.5 top-1/2 -translate-y-1/2 text-white/20 font-bold text-xl">
                           :
                         </span>
                       )}
@@ -258,19 +192,13 @@ export default function SpecialOffers() {
                 </div>
 
                 {/* Progress */}
-                <div className="mt-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] text-white/50 uppercase tracking-wider">
-                      Sale availability
-                    </span>
-
-                    <span className="text-[10px] text-white/70 font-medium">
-                      Limited
-                    </span>
+                <div className="mt-8">
+                  <div className="flex items-center justify-between mb-2 text-[10px] font-bold uppercase tracking-widest">
+                    <span className="text-gray-500">Sale availability</span>
+                    <span className="text-indigo-400">Limited</span>
                   </div>
-
-                  <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
-                    <div className="h-full w-[74%] rounded-full bg-white" />
+                  <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-full w-[74%] rounded-full bg-gradient-to-r from-indigo-500 to-purple-500" />
                   </div>
                 </div>
               </div>
@@ -280,53 +208,34 @@ export default function SpecialOffers() {
           {/* =====================================================
               BOTTOM BENEFITS
           ===================================================== */}
-
-          <div className="mt-9 pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+          <div className="mt-12 pt-8 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-indigo-400">
                 <Zap className="w-4 h-4" />
               </div>
-
               <div>
-                <p className="text-xs font-semibold">
-                  Limited offer
-                </p>
-
-                <p className="text-[10px] text-white/50">
-                  Available for a short time
-                </p>
+                <p className="text-sm font-semibold text-white">Limited offer</p>
+                <p className="text-xs text-gray-500 mt-0.5">Available for a short time</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-indigo-400">
                 <Tag className="w-4 h-4" />
               </div>
-
               <div>
-                <p className="text-xs font-semibold">
-                  Extra savings
-                </p>
-
-                <p className="text-[10px] text-white/50">
-                  Use code SUMMER50
-                </p>
+                <p className="text-sm font-semibold text-white">Extra savings</p>
+                <p className="text-xs text-gray-500 mt-0.5">Use code SUMMER50</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-indigo-400">
                 <Check className="w-4 h-4" />
               </div>
-
               <div>
-                <p className="text-xs font-semibold">
-                  Easy shopping
-                </p>
-
-                <p className="text-[10px] text-white/50">
-                  Find your favorites quickly
-                </p>
+                <p className="text-sm font-semibold text-white">Easy shopping</p>
+                <p className="text-xs text-gray-500 mt-0.5">Find your favorites quickly</p>
               </div>
             </div>
           </div>

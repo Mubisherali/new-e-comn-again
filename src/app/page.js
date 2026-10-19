@@ -15,17 +15,18 @@ export default async function Home() {
 
   await connectDB();
 
-  const featuredProducts = await Product.find({
+  const allFeatured = await Product.find({
     isFeatured: true,
   })
-    .limit(3)
-    .select("name price images thumbnail slug")
+    .select("name price minPrice maxPrice discount images thumbnail slug")
     .lean();
+;
 
-  const products =
-    featuredProducts.length > 0
-      ? featuredProducts
-      : [];
+  // ✅ Shuffle them randomly
+  const shuffled = allFeatured.sort(() => 0.5 - Math.random());
+  
+  // ✅ Take the top 3 random ones
+  const products = shuffled.slice(0, 3);
 
   return (
     <main className="min-h-screen overflow-hidden bg-white pt-24 text-gray-800 sm:pt-28">
