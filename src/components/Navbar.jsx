@@ -100,11 +100,9 @@ export default function Navbar() {
     const handleClickOutside = (event) => {
       const target = event.target;
 
-      const insideDesktopSearch =
-        searchRef.current?.contains(target);
+      const insideDesktopSearch = searchRef.current?.contains(target);
 
-      const insideMobileSearch =
-        mobileSearchRef.current?.contains(target);
+      const insideMobileSearch = mobileSearchRef.current?.contains(target);
 
       if (!insideDesktopSearch && !insideMobileSearch) {
         setIsSearchOpen(false);
@@ -114,10 +112,7 @@ export default function Navbar() {
     document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleClickOutside
-      );
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
@@ -140,9 +135,7 @@ export default function Navbar() {
 
       try {
         const response = await fetch(
-          `/api/products?search=${encodeURIComponent(
-            query
-          )}&limit=5`
+          `/api/products?search=${encodeURIComponent(query)}&limit=5`,
         );
 
         const data = await response.json();
@@ -193,9 +186,7 @@ export default function Navbar() {
     setIsMobileSearchOpen(false);
     setSearchQuery("");
 
-    router.push(
-      `/shop?search=${encodeURIComponent(query)}`
-    );
+    router.push(`/shop?search=${encodeURIComponent(query)}`);
   };
 
   // ============================================================
@@ -215,8 +206,8 @@ export default function Navbar() {
 
     router.push(
       `/shop?search=${encodeURIComponent(
-        query
-      )}&selected=${encodeURIComponent(productId)}`
+        query,
+      )}&selected=${encodeURIComponent(productId)}`,
     );
   };
 
@@ -230,9 +221,7 @@ export default function Navbar() {
 
       if (next) {
         setTimeout(() => {
-          document
-            .getElementById("searchInput")
-            ?.focus();
+          document.getElementById("searchInput")?.focus();
         }, 100);
       } else {
         setIsSearchOpen(false);
@@ -255,9 +244,7 @@ export default function Navbar() {
         setIsMenuOpen(false);
 
         setTimeout(() => {
-          document
-            .getElementById("mobileSearchInput")
-            ?.focus();
+          document.getElementById("mobileSearchInput")?.focus();
         }, 100);
       } else {
         setIsSearchOpen(false);
@@ -278,8 +265,7 @@ export default function Navbar() {
   const userName = user?.name || "";
   const userRole = user?.role || "";
 
-  const userInitial =
-    userName?.charAt(0)?.toUpperCase() || "U";
+  const userInitial = userName?.charAt(0)?.toUpperCase() || "U";
 
   // ============================================================
   // HIGHLIGHT SEARCH TEXT
@@ -288,22 +274,15 @@ export default function Navbar() {
   const getHighlightedText = (text, query) => {
     if (!query || !text) return text;
 
-    const escapedQuery = query.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      "\\$&"
-    );
+    const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     const regex = new RegExp(`(${escapedQuery})`, "gi");
 
     return text.split(regex).map((part, i) => {
-      const isMatch =
-        part.toLowerCase() === query.toLowerCase();
+      const isMatch = part.toLowerCase() === query.toLowerCase();
 
       return isMatch ? (
-        <span
-          key={i}
-          className="text-[#4F39F6] font-semibold"
-        >
+        <span key={i} className="text-[#4F39F6] font-semibold">
           {part}
         </span>
       ) : (
@@ -350,18 +329,12 @@ export default function Navbar() {
 
             {/* Results */}
             {searchResults.map((product) => {
-              const productId =
-                product._id || product.id;
+              const productId = product._id || product.id;
 
               const thumbnail =
-                product.thumbnail ||
-                product.images?.[0] ||
-                null;
+                product.thumbnail || product.images?.[0] || null;
 
-              const price =
-                product.minPrice ??
-                product.price ??
-                0;
+              const price = product.minPrice ?? product.price ?? 0;
 
               return (
                 <button
@@ -390,10 +363,7 @@ export default function Navbar() {
                   {/* Info */}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-900 truncate">
-                      {getHighlightedText(
-                        product.name,
-                        searchQuery
-                      )}
+                      {getHighlightedText(product.name, searchQuery)}
                     </p>
 
                     <div className="flex items-center gap-2 mt-0.5 text-[11px] text-gray-400">
@@ -434,9 +404,7 @@ export default function Navbar() {
 
             <p className="text-sm text-gray-500">
               No products found for{" "}
-              <strong className="text-gray-700">
-                "{searchQuery}"
-              </strong>
+              <strong className="text-gray-700">"{searchQuery}"</strong>
             </p>
 
             <button
@@ -463,17 +431,19 @@ export default function Navbar() {
   // ============================================================
   // ACTIVE LINK LOGIC (NEW)
   // ============================================================
-  
+
   const isActive = (href) => {
     if (href === "/shop") {
       // Exactly on /shop with no category filter
       return pathname === "/shop" && !searchParams.has("category");
     }
-    
+
     if (href.includes("?category=")) {
       // e.g., /shop?category=Electronics
       const categoryValue = href.split("?category=")[1];
-      return pathname === "/shop" && searchParams.get("category") === categoryValue;
+      return (
+        pathname === "/shop" && searchParams.get("category") === categoryValue
+      );
     }
 
     // Default match (like /contact)
@@ -497,46 +467,33 @@ export default function Navbar() {
       ========================================================= */}
 
       <div className="hidden lg:block border-b border-gray-100 bg-gray-50/70">
-        <div className="max-w-7xl mx-auto px-6 h-9 flex items-center justify-between">
+              <div className="hidden lg:block border-b border-gray-100 bg-gray-50/70">
+        <div className="max-w-7xl mx-auto px-6 h-9 flex items-center justify-center relative">
 
-          <div className="flex items-center gap-2">
+          {/* Left side (optional: keep tagline or remove) */}
+          <div className="absolute left-6 flex items-center gap-2">
             <Sparkles className="w-3 h-3 text-[#4F39F6]" />
-
             <p className="text-[10px] font-medium tracking-wide text-gray-500">
               Thoughtful products. Simple shopping.
             </p>
           </div>
 
-          <div className="flex items-center gap-5 text-[10px] text-gray-400">
-
+          {/* Center: Demo Notice */}
+          <div className="flex items-center gap-1.5 text-[10px] font-medium text-gray-600">
+            <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>This is a portfolio project.</span>
             <a
-              href="tel:+1234567890"
-              className="hover:text-[#4F39F6] transition-colors"
+              href="https://noxora-nova-dashboard.vercel.app/login"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#4F39F6] hover:text-[#432ee0] transition-colors underline decoration-[#4F39F6]/30 underline-offset-2"
             >
-              +12 345 6789 0
+              Try the Live Admin Demo →
             </a>
-
-            <span className="w-px h-3 bg-gray-200" />
-
-            <a
-              href="mailto:support@nova.com"
-              className="hover:text-[#4F39F6] transition-colors"
-            >
-              support@nova.com
-            </a>
-
-            <span className="w-px h-3 bg-gray-200" />
-
-            <button
-              className="flex items-center gap-1 hover:text-[#4F39F6] transition-colors"
-              aria-label="Change language"
-            >
-              EN
-              <ChevronDown className="w-3 h-3" />
-            </button>
-
           </div>
+
         </div>
+      </div>
       </div>
 
       {/* ========================================================
@@ -545,14 +502,9 @@ export default function Navbar() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-6">
         <div className="h-[4.5rem] flex items-center justify-between gap-3">
-
           {/* LOGO */}
 
-          <Link
-            href="/"
-            className="shrink-0"
-            aria-label="NOVA home"
-          >
+          <Link href="/" className="shrink-0" aria-label="NOVA home">
             <img
               src="/logo.png"
               alt="NOVA"
@@ -590,37 +542,27 @@ export default function Navbar() {
           <div
             ref={searchRef}
             className={`hidden lg:flex items-center transition-all duration-300 ${
-              isSearchExpanded
-                ? "flex-1 max-w-[420px] ml-3"
-                : ""
+              isSearchExpanded ? "flex-1 max-w-[420px] ml-3" : ""
             }`}
           >
             {isSearchExpanded ? (
               <div className="relative w-full">
-
-                <form
-                  onSubmit={handleSearchSubmit}
-                  className="relative"
-                >
+                <form onSubmit={handleSearchSubmit} className="relative">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
                   <input
                     id="searchInput"
                     type="text"
                     value={searchQuery}
-                    onChange={(e) =>
-                      setSearchQuery(e.target.value)
-                    }
+                    onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search products..."
                     className="w-full h-10 pl-11 pr-24 text-sm bg-gray-50 border border-gray-200 rounded-full outline-none focus:bg-white focus:border-[#4F39F6]/40 focus:ring-4 focus:ring-[#4F39F6]/[0.07] transition-all"
                     onFocus={() =>
-                      searchQuery.trim().length >= 2 &&
-                      setIsSearchOpen(true)
+                      searchQuery.trim().length >= 2 && setIsSearchOpen(true)
                     }
                   />
 
                   <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-
                     <button
                       type="button"
                       onClick={closeSearch}
@@ -636,12 +578,10 @@ export default function Navbar() {
                     >
                       Search
                     </button>
-
                   </div>
                 </form>
 
                 <SearchResults />
-
               </div>
             ) : (
               <button
@@ -650,9 +590,7 @@ export default function Navbar() {
                 className="flex items-center gap-2 px-3 py-2 rounded-xl text-gray-400 hover:text-[#4F39F6] hover:bg-gray-50 transition-all"
               >
                 <Search className="w-[18px] h-[18px]" />
-                <span className="text-[13px]">
-                  Search
-                </span>
+                <span className="text-[13px]">Search</span>
               </button>
             )}
           </div>
@@ -660,7 +598,6 @@ export default function Navbar() {
           {/* RIGHT ACTIONS */}
 
           <div className="flex items-center gap-1 sm:gap-1.5">
-
             {/* MOBILE SEARCH */}
 
             <button
@@ -685,10 +622,7 @@ export default function Navbar() {
                 className="hidden sm:flex w-10 h-10 items-center justify-center rounded-full text-gray-500 hover:bg-gray-50 hover:text-[#4F39F6] transition-colors"
                 aria-label="Orders"
               >
-                <Package
-                  className="w-[19px] h-[19px]"
-                  strokeWidth={1.8}
-                />
+                <Package className="w-[19px] h-[19px]" strokeWidth={1.8} />
               </Link>
             )}
 
@@ -721,10 +655,7 @@ export default function Navbar() {
               className="hidden sm:flex w-10 h-10 items-center justify-center rounded-full text-gray-500 hover:bg-gray-50 hover:text-[#4F39F6] transition-colors"
               aria-label="Wishlist"
             >
-              <Heart
-                className="w-[19px] h-[19px]"
-                strokeWidth={1.8}
-              />
+              <Heart className="w-[19px] h-[19px]" strokeWidth={1.8} />
             </Link>
 
             {/* CART */}
@@ -734,10 +665,7 @@ export default function Navbar() {
               className="relative w-10 h-10 flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-50 hover:text-[#4F39F6] transition-colors"
               aria-label={`Shopping bag, ${itemCount} items`}
             >
-              <ShoppingBag
-                className="w-[20px] h-[20px]"
-                strokeWidth={1.8}
-              />
+              <ShoppingBag className="w-[20px] h-[20px]" strokeWidth={1.8} />
 
               {!loading && itemCount > 0 && (
                 <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#4F39F6] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
@@ -754,7 +682,6 @@ export default function Navbar() {
               </div>
             ) : session && user ? (
               <div className="hidden sm:flex items-center gap-2 ml-1">
-
                 {userRole === "admin" && (
                   <Link
                     href="/admin/orders"
@@ -771,11 +698,9 @@ export default function Navbar() {
                 >
                   Logout
                 </button>
-
               </div>
             ) : (
               <div className="hidden sm:flex items-center gap-2 ml-1">
-
                 <Link
                   href="/login"
                   className="px-3 py-2 text-[13px] font-medium text-gray-500 hover:text-[#4F39F6] transition-colors"
@@ -789,7 +714,6 @@ export default function Navbar() {
                 >
                   Sign Up
                 </Link>
-
               </div>
             )}
 
@@ -797,15 +721,9 @@ export default function Navbar() {
 
             <button
               type="button"
-              onClick={() =>
-                setIsMenuOpen((open) => !open)
-              }
+              onClick={() => setIsMenuOpen((open) => !open)}
               className="lg:hidden w-10 h-10 flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-50 hover:text-[#4F39F6] transition-colors"
-              aria-label={
-                isMenuOpen
-                  ? "Close menu"
-                  : "Open menu"
-              }
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMenuOpen}
               aria-controls="mobile-navigation"
             >
@@ -815,7 +733,6 @@ export default function Navbar() {
                 <Menu className="w-5 h-5" />
               )}
             </button>
-
           </div>
         </div>
 
@@ -828,30 +745,23 @@ export default function Navbar() {
             ref={mobileSearchRef}
             className="lg:hidden py-3.5 border-t border-gray-100 bg-white relative z-[100]"
           >
-            <form
-              onSubmit={handleSearchSubmit}
-              className="relative"
-            >
+            <form onSubmit={handleSearchSubmit} className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
 
               <input
                 id="mobileSearchInput"
                 type="text"
                 value={searchQuery}
-                onChange={(e) =>
-                  setSearchQuery(e.target.value)
-                }
+                onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search products..."
                 className="w-full h-11 pl-10 pr-20 text-sm bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-[#4F39F6]/40 focus:ring-4 focus:ring-[#4F39F6]/[0.07] transition-all"
                 onFocus={() =>
-                  searchQuery.trim().length >= 2 &&
-                  setIsSearchOpen(true)
+                  searchQuery.trim().length >= 2 && setIsSearchOpen(true)
                 }
                 autoFocus
               />
 
               <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-
                 <button
                   type="button"
                   onClick={closeSearch}
@@ -867,7 +777,6 @@ export default function Navbar() {
                 >
                   Search
                 </button>
-
               </div>
             </form>
 
@@ -884,13 +793,9 @@ export default function Navbar() {
             id="mobile-navigation"
             className="lg:hidden border-t border-gray-100 py-5 bg-white"
           >
-
             {/* NAVIGATION */}
 
-            <nav
-              className="flex flex-col gap-1"
-              aria-label="Mobile navigation"
-            >
+            <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
               {navItems.map((item) => {
                 const active = isActive(item.href);
 
@@ -898,9 +803,7 @@ export default function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() =>
-                      setIsMenuOpen(false)
-                    }
+                    onClick={() => setIsMenuOpen(false)}
                     className={`flex items-center justify-between px-4 py-3.5 rounded-xl text-sm font-medium transition-colors ${
                       active
                         ? "bg-[#4F39F6]/[0.07] text-[#4F39F6]"
@@ -911,9 +814,7 @@ export default function Navbar() {
 
                     <ArrowRight
                       className={`w-4 h-4 ${
-                        active
-                          ? "text-[#4F39F6]"
-                          : "text-gray-300"
+                        active ? "text-[#4F39F6]" : "text-gray-300"
                       }`}
                     />
                   </Link>
@@ -924,12 +825,9 @@ export default function Navbar() {
             {/* QUICK LINKS */}
 
             <div className="mt-5 pt-5 border-t border-gray-100 grid grid-cols-3 gap-2">
-
               <Link
                 href="/profile"
-                onClick={() =>
-                  setIsMenuOpen(false)
-                }
+                onClick={() => setIsMenuOpen(false)}
                 className="flex flex-col items-center gap-2 rounded-xl bg-gray-50 py-3.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
               >
                 <UserRound className="w-4 h-4" />
@@ -938,9 +836,7 @@ export default function Navbar() {
 
               <Link
                 href="/wishlist"
-                onClick={() =>
-                  setIsMenuOpen(false)
-                }
+                onClick={() => setIsMenuOpen(false)}
                 className="flex flex-col items-center gap-2 rounded-xl bg-gray-50 py-3.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
               >
                 <Heart className="w-4 h-4" />
@@ -949,28 +845,22 @@ export default function Navbar() {
 
               <Link
                 href="/orders"
-                onClick={() =>
-                  setIsMenuOpen(false)
-                }
+                onClick={() => setIsMenuOpen(false)}
                 className="flex flex-col items-center gap-2 rounded-xl bg-gray-50 py-3.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
               >
                 <Package className="w-4 h-4" />
                 Orders
               </Link>
-
             </div>
 
             {/* MOBILE AUTH */}
 
             {session && user ? (
               <div className="mt-5 flex flex-col gap-2">
-
                 {userRole === "admin" && (
                   <Link
                     href="/admin/orders"
-                    onClick={() =>
-                      setIsMenuOpen(false)
-                    }
+                    onClick={() => setIsMenuOpen(false)}
                     className="flex items-center justify-center gap-2 rounded-xl bg-[#4F39F6]/10 px-4 py-3.5 text-sm font-semibold text-[#4F39F6]"
                   >
                     <ShieldIcon />
@@ -986,16 +876,12 @@ export default function Navbar() {
                   <LogIn className="w-4 h-4 rotate-180" />
                   Logout
                 </button>
-
               </div>
             ) : (
               <div className="mt-5 grid grid-cols-2 gap-2">
-
                 <Link
                   href="/login"
-                  onClick={() =>
-                    setIsMenuOpen(false)
-                  }
+                  onClick={() => setIsMenuOpen(false)}
                   className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-3.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
                 >
                   <LogIn className="w-4 h-4" />
@@ -1004,18 +890,14 @@ export default function Navbar() {
 
                 <Link
                   href="/signup"
-                  onClick={() =>
-                    setIsMenuOpen(false)
-                  }
+                  onClick={() => setIsMenuOpen(false)}
                   className="flex items-center justify-center gap-2 rounded-xl bg-[#4F39F6] px-4 py-3.5 text-sm font-semibold text-white hover:bg-[#432ee0] transition-colors"
                 >
                   Sign Up
                   <ArrowRight className="w-4 h-4" />
                 </Link>
-
               </div>
             )}
-
           </div>
         )}
       </div>
@@ -1028,9 +910,5 @@ export default function Navbar() {
 ============================================================ */
 
 function ShieldIcon() {
-  return (
-    <span className="text-sm">
-      🛡️
-    </span>
-  );
+  return <span className="text-sm">🛡️</span>;
 }
