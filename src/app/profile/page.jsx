@@ -1,294 +1,491 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
-import { 
-  User, 
-  Mail, 
-  Shield, 
-  Settings, 
-  MapPin, 
-  Edit2, 
-  Save, 
-  X, 
-  LogOut,
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import {
+  UserRound,
+  Mail,
+  ShieldCheck,
+  Settings2,
+  MapPin,
+  Pencil,
+  Save,
+  X,
   Sun,
   Moon,
   CreditCard,
-  Globe
-} from 'lucide-react';
+  Globe,
+  ArrowRight,
+  Check,
+  Sparkles,
+  AlertCircle,
+  LoaderCircle,
+} from "lucide-react";
+
+const defaultPreferences = {
+  theme: "light",
+  currency: "PKR",
+  language: "en",
+};
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [editing, setEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    preferences: { theme: 'light', currency: 'PKR', language: 'en' }
-  });
   const router = useRouter();
 
-  // Fetch user profile from MongoDB
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [editing, setEditing] = useState(false);
+
+  const [formData, setFormData] = useState({
+    name: "",
+    preferences: defaultPreferences,
+  });
+
+  const updateField = (field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const updatePreference = (field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      preferences: {
+        ...prev.preferences,
+        [field]: value,
+      },
+    }));
+  };
+
+  const resetForm = () => {
+    setFormData({
+      name: user?.name || "",
+      preferences: {
+        ...defaultPreferences,
+        ...(user?.preferences || {}),
+      },
+    });
+  };
+
+  // Fetch profile
   useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.push('/login');
+    if (status === "loading") return;
+
+    if (status === "unauthenticated") {
+      router.replace("/login");
       return;
     }
 
+    if (status !== "authenticated") return;
+
+    let active = true;
+
     const fetchProfile = async () => {
       try {
-        const response = await fetch('/api/user/profile');
+        setLoading(true);
+        setError("");
+
+        const response = await fetch("/api/user/profile", {
+          cache: "no-store",
+        });
+
         const data = await response.json();
 
-        if (data.success) {
-          setUser(data.user);
-          setFormData({
-            name: data.user.name || '',
-            preferences: data.user.preferences || { theme: 'light', currency: 'PKR', language: 'en' }
-          });
-        } else {
-          setError(data.message);
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to load your profile.");
         }
+
+        if (!active) return;
+
+        setUser(data.user);
+
+        setFormData({
+          name: data.user.name || "",
+          preferences: {
+            ...defaultPreferences,
+            ...(data.user.preferences || {}),
+          },
+        });
       } catch (err) {
-        setError('Failed to load profile');
+        if (active) {
+          setError(err.message || "Failed to load profile.");
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    if (session) {
-      fetchProfile();
-    }
-  }, [session, status, router]);
+    fetchProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [status, router]);
 
   // Update profile
   const handleUpdate = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError('');
+
+    const trimmedName = formData.name.trim();
+
+    if (!trimmedName) {
+      setError("Please enter your full name.");
+      return;
+    }
 
     try {
-      const response = await fetch('/api/user/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      setSaving(true);
+      setError("");
+      setSuccess("");
+
+      const response = await fetch("/api/user/profile", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
-          name: formData.name,
+          name: trimmedName,
           preferences: formData.preferences,
         }),
       });
 
       const data = await response.json();
 
-      if (data.success) {
-        setUser(data.user);
-        setEditing(false);
-        alert('Profile updated successfully!');
-      } else {
-        setError(data.message);
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to update profile.");
       }
+
+      setUser(data.user);
+
+      setFormData({
+        name: data.user.name || trimmedName,
+        preferences: {
+          ...defaultPreferences,
+          ...(data.user.preferences || formData.preferences),
+        },
+      });
+
+      setEditing(false);
+      setSuccess("Your profile has been updated successfully.");
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
     } catch (err) {
-      setError('Failed to update profile');
+      setError(err.message || "Failed to update profile.");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  if (loading) {
+  const handleCancel = () => {
+    resetForm();
+    setEditing(false);
+    setError("");
+    setSuccess("");
+  };
+
+  // Loading
+  if (loading || status === "loading" || status === "unauthenticated") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-gray-500 text-sm">Loading profile...</p>
+      <div className="min-h-screen bg-[#f7f7fa] flex items-center justify-center px-5">
+        <div className="text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm">
+            <LoaderCircle className="h-6 w-6 animate-spin text-[#4F39F6]" />
+          </div>
+          <p className="text-sm font-medium text-gray-500">
+            Loading your account...
+          </p>
         </div>
       </div>
     );
   }
 
-  if (error) {
+  // Error screen
+  if (error && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center max-w-md">
-          <p className="text-red-600">{error}</p>
+      <div className="min-h-screen bg-[#f7f7fa] flex items-center justify-center px-5">
+        <div className="w-full max-w-md rounded-3xl border border-gray-100 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+            <AlertCircle size={26} />
+          </div>
+
+          <h2 className="text-xl font-semibold text-gray-900">
+            Unable to load profile
+          </h2>
+
+          <p className="mt-2 text-sm leading-6 text-gray-500">
+            {error}
+          </p>
+
           <button
-            onClick={() => router.push('/')}
-            className="mt-3 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm"
+            onClick={() => router.push("/")}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#4F39F6] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4028e8]"
           >
-            Go Home
+            Return home
+            <ArrowRight size={16} />
           </button>
         </div>
       </div>
     );
   }
 
-  if (!user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="text-5xl mb-4">👤</div>
-          <p className="text-gray-500 text-lg">No user data found</p>
-        </div>
-      </div>
-    );
-  }
+  if (!user) return null;
+
+  const isAdmin = user.role === "admin";
+  const addresses = Array.isArray(user.address) ? user.address : [];
+  const initials = (user.name || "U").charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 pt-24">
-      <div className="max-w-4xl mx-auto">
-        {/* Header Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
-          <div className="flex flex-col sm:flex-row items-center gap-6">
+    <main className="min-h-screen bg-[#f7f7fa] px-4 pb-16 pt-24 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+
+        {/* Page heading */}
+        <div className="mb-8">
+          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#4F39F6]">
+            <span className="h-[2px] w-6 bg-[#4F39F6]" />
+            NOVA ACCOUNT
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-gray-950 sm:text-4xl">
+                My account<span className="text-[#4F39F6]">.</span>
+              </h1>
+              <p className="mt-2 text-sm text-gray-500 sm:text-base">
+                Manage your personal information and account preferences.
+              </p>
+            </div>
+
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-gray-200 bg-white px-3.5 py-2 text-xs font-medium text-gray-600">
+              <span className="h-2 w-2 rounded-full bg-green-500" />
+              Account active
+            </span>
+          </div>
+        </div>
+
+        {/* Notifications */}
+        {error && (
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            <p>{error}</p>
+          </div>
+        )}
+
+        {success && (
+          <div className="mb-6 flex items-center gap-3 rounded-2xl border border-green-100 bg-green-50 p-4 text-sm text-green-700">
+            <Check size={18} />
+            <p>{success}</p>
+            <button
+              onClick={() => setSuccess("")}
+              className="ml-auto text-green-700 hover:text-green-900"
+              aria-label="Dismiss notification"
+            >
+              <X size={17} />
+            </button>
+          </div>
+        )}
+
+        {/* Profile header */}
+        <section className="relative mb-6 overflow-hidden rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+          <div className="pointer-events-none absolute -right-20 -top-28 h-64 w-64 rounded-full bg-[#4F39F6]/[0.06] blur-3xl" />
+
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
             {/* Avatar */}
-            <div className="relative">
+            <div className="relative shrink-0">
               {user.picture ? (
                 <img
                   src={user.picture}
-                  alt={user.name}
-                  className="w-24 h-24 rounded-full object-cover border-4 border-indigo-100"
+                  alt={user.name || "Profile"}
+                  className="h-24 w-24 rounded-3xl border-4 border-white object-cover shadow-md"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center text-white text-3xl font-bold border-4 border-indigo-100">
-                  {user.name?.charAt(0).toUpperCase()}
+                <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-[#4F39F6] text-3xl font-bold text-white shadow-lg shadow-indigo-600/20">
+                  {initials}
                 </div>
               )}
-              <div className="absolute bottom-0 right-0 w-6 h-6 bg-green-500 rounded-full border-2 border-white"></div>
+
+              <span className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full border-[3px] border-white bg-green-500" />
             </div>
 
-            {/* User Info */}
-            <div className="flex-1 text-center sm:text-left">
-              <h1 className="text-2xl font-bold text-gray-900">{user.name}</h1>
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1">
-                <span className="flex items-center gap-1 text-sm text-gray-500">
-                  <Mail className="w-4 h-4" />
-                  {user.email}
+            {/* User identity */}
+            <div className="min-w-0 flex-1">
+              <p className="mb-1 text-xs font-medium uppercase tracking-widest text-gray-400">
+                Welcome back
+              </p>
+
+              <h2 className="truncate text-2xl font-semibold tracking-tight text-gray-950">
+                {user.name || "NOVA Customer"}
+              </h2>
+
+              <p className="mt-2 flex items-center gap-2 break-all text-sm text-gray-500">
+                <Mail size={15} className="shrink-0" />
+                {user.email}
+              </p>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold capitalize ${
+                    isAdmin
+                      ? "bg-amber-50 text-amber-700"
+                      : "bg-indigo-50 text-[#4F39F6]"
+                  }`}
+                >
+                  <ShieldCheck size={13} />
+                  {user.role || "customer"}
                 </span>
-              </div>
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2">
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${
-                  user.role === 'admin' 
-                    ? 'bg-amber-100 text-amber-700' 
-                    : 'bg-green-100 text-green-700'
-                }`}>
-                  <Shield className="w-3.5 h-3.5" />
-                  {user.role || 'customer'}
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-600">
-                  <User className="w-3.5 h-3.5" />
+
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-[11px] font-medium text-gray-600">
+                  <UserRound size={13} />
                   Member
                 </span>
               </div>
             </div>
 
-            {/* Edit Button */}
+            {/* Edit */}
             {!editing && (
               <button
-                onClick={() => setEditing(true)}
-                className="px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors flex items-center gap-2"
+                onClick={() => {
+                  resetForm();
+                  setEditing(true);
+                  setError("");
+                  setSuccess("");
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:border-[#4F39F6] hover:text-[#4F39F6]"
               >
-                <Edit2 className="w-4 h-4" />
-                Edit Profile
+                <Pencil size={15} />
+                Edit profile
               </button>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Profile Information Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
-          <div className="flex items-center gap-2 mb-5">
-            <Settings className="w-5 h-5 text-indigo-600" />
-            <h2 className="text-lg font-semibold text-gray-900">Profile Information</h2>
-          </div>
+        {/* Main grid */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr]">
 
-          {editing ? (
-            <form onSubmit={handleUpdate}>
-              <div className="space-y-4">
+          {/* Personal information */}
+          <section className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+            <div className="mb-7 flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-[#4F39F6]">
+                <UserRound size={21} />
+              </div>
+
+              <div>
+                <h3 className="text-base font-semibold text-gray-950">
+                  Personal information
+                </h3>
+                <p className="mt-0.5 text-xs text-gray-400">
+                  Your basic account details
+                </p>
+              </div>
+            </div>
+
+            {editing ? (
+              <form onSubmit={handleUpdate} className="space-y-6">
                 {/* Name */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Full Name
+                  <label
+                    htmlFor="profile-name"
+                    className="mb-2 block text-xs font-semibold text-gray-700"
+                  >
+                    Full name
                   </label>
+
                   <input
+                    id="profile-name"
                     type="text"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
+                    onChange={(e) => updateField("name", e.target.value)}
+                    placeholder="Enter your full name"
+                    maxLength={80}
                     required
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#4F39F6] focus:bg-white focus:ring-4 focus:ring-indigo-50"
                   />
                 </div>
 
                 {/* Theme */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Theme
+                  <label className="mb-2 block text-xs font-semibold text-gray-700">
+                    Appearance preference
                   </label>
-                  <div className="flex gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setFormData({
-                        ...formData,
-                        preferences: { ...formData.preferences, theme: 'light' }
-                      })}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border-2 transition-all ${
-                        formData.preferences.theme === 'light'
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                          : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                      }`}
-                    >
-                      <Sun className="w-4 h-4" />
-                      Light
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({
-                        ...formData,
-                        preferences: { ...formData.preferences, theme: 'dark' }
-                      })}
-                      className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border-2 transition-all ${
-                        formData.preferences.theme === 'dark'
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                          : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                      }`}
-                    >
-                      <Moon className="w-4 h-4" />
-                      Dark
-                    </button>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { value: "light", label: "Light", icon: Sun },
+                      { value: "dark", label: "Dark", icon: Moon },
+                    ].map((option) => {
+                      const Icon = option.icon;
+                      const active =
+                        formData.preferences.theme === option.value;
+
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() =>
+                            updatePreference("theme", option.value)
+                          }
+                          className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${
+                            active
+                              ? "border-[#4F39F6] bg-indigo-50 text-[#4F39F6]"
+                              : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+                          }`}
+                        >
+                          <Icon size={17} />
+                          {option.label}
+                          {active && <Check size={14} />}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {/* Currency */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Currency
-                  </label>
-                  <select
-                    value={formData.preferences.currency}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      preferences: { ...formData.preferences, currency: e.target.value }
-                    })}
-                    className="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
+                  <label
+                    htmlFor="profile-currency"
+                    className="mb-2 block text-xs font-semibold text-gray-700"
                   >
-                    <option value="PKR">PKR (Rs.)</option>
-                    <option value="USD">USD ($)</option>
-                    <option value="EUR">EUR (€)</option>
-                    <option value="GBP">GBP (£)</option>
+                    Preferred currency
+                  </label>
+
+                  <select
+                    id="profile-currency"
+                    value={formData.preferences.currency}
+                    onChange={(e) =>
+                      updatePreference("currency", e.target.value)
+                    }
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#4F39F6] focus:ring-4 focus:ring-indigo-50"
+                  >
+                    <option value="PKR">PKR — Pakistani Rupee</option>
+                    <option value="USD">USD — US Dollar</option>
+                    <option value="EUR">EUR — Euro</option>
+                    <option value="GBP">GBP — British Pound</option>
                   </select>
                 </div>
 
                 {/* Language */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Language
+                  <label
+                    htmlFor="profile-language"
+                    className="mb-2 block text-xs font-semibold text-gray-700"
+                  >
+                    Preferred language
                   </label>
+
                   <select
+                    id="profile-language"
                     value={formData.preferences.language}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      preferences: { ...formData.preferences, language: e.target.value }
-                    })}
-                    className="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
+                    onChange={(e) =>
+                      updatePreference("language", e.target.value)
+                    }
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#4F39F6] focus:ring-4 focus:ring-indigo-50"
                   >
                     <option value="en">English</option>
                     <option value="ur">Urdu</option>
@@ -298,131 +495,288 @@ export default function ProfilePage() {
                   </select>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="flex gap-3 pt-2">
+                {/* Actions */}
+                <div className="flex flex-col gap-3 border-t border-gray-100 pt-5 sm:flex-row">
                   <button
                     type="submit"
-                    disabled={loading}
-                    className="flex-1 flex items-center justify-center gap-2 px-6 py-2.5 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                    disabled={saving}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#4F39F6] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4028e8] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <Save className="w-4 h-4" />
-                    {loading ? 'Saving...' : 'Save Changes'}
+                    {saving ? (
+                      <LoaderCircle size={17} className="animate-spin" />
+                    ) : (
+                      <Save size={16} />
+                    )}
+                    {saving ? "Saving changes..." : "Save changes"}
                   </button>
+
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditing(false);
-                      setFormData({
-                        name: user.name || '',
-                        preferences: user.preferences || { theme: 'light', currency: 'PKR', language: 'en' }
-                      });
-                    }}
-                    className="flex items-center justify-center gap-2 px-6 py-2.5 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition-colors"
+                    onClick={handleCancel}
+                    disabled={saving}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
                   >
-                    <X className="w-4 h-4" />
+                    <X size={16} />
                     Cancel
                   </button>
                 </div>
+              </form>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {[
+                  {
+                    label: "Full name",
+                    value: user.name || "Not provided",
+                    icon: UserRound,
+                  },
+                  {
+                    label: "Email address",
+                    value: user.email || "Not provided",
+                    icon: Mail,
+                  },
+                  {
+                    label: "Account role",
+                    value: user.role || "customer",
+                    icon: ShieldCheck,
+                    capitalize: true,
+                  },
+                  {
+                    label: "Appearance",
+                    value: user.preferences?.theme || "light",
+                    icon: Sun,
+                    capitalize: true,
+                  },
+                  {
+                    label: "Currency",
+                    value: user.preferences?.currency || "PKR",
+                    icon: CreditCard,
+                  },
+                  {
+                    label: "Language",
+                    value: user.preferences?.language || "en",
+                    icon: Globe,
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <div
+                      key={item.label}
+                      className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Icon
+                          size={17}
+                          className="shrink-0 text-gray-400"
+                        />
+                        <span className="text-sm text-gray-500">
+                          {item.label}
+                        </span>
+                      </div>
+
+                      <span
+                        className={`max-w-[55%] break-words text-right text-sm font-medium text-gray-900 ${
+                          item.capitalize ? "capitalize" : ""
+                        }`}
+                      >
+                        {item.value}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            </form>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between py-3 border-b border-gray-100">
-                <span className="text-sm text-gray-600 flex items-center gap-2">
-                  <User className="w-4 h-4 text-gray-400" />
-                  Full Name
-                </span>
-                <span className="text-sm font-medium text-gray-900">{user.name}</span>
+            )}
+          </section>
+
+          {/* Account overview */}
+          <div className="space-y-6">
+
+            {/* Preferences summary */}
+            <section className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-7">
+              <div className="mb-6 flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-[#4F39F6]">
+                  <Settings2 size={21} />
+                </div>
+
+                <div>
+                  <h3 className="text-base font-semibold text-gray-950">
+                    Account preferences
+                  </h3>
+                  <p className="mt-0.5 text-xs text-gray-400">
+                    Your selected settings
+                  </p>
+                </div>
               </div>
-              <div className="flex items-center justify-between py-3 border-b border-gray-100">
-                <span className="text-sm text-gray-600 flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-gray-400" />
-                  Email
-                </span>
-                <span className="text-sm font-medium text-gray-900">{user.email}</span>
+
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-600 shadow-sm">
+                    {user.preferences?.theme === "dark" ? (
+                      <Moon size={18} />
+                    ) : (
+                      <Sun size={18} />
+                    )}
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-gray-400">Appearance</p>
+                    <p className="mt-0.5 text-sm font-semibold capitalize text-gray-900">
+                      {user.preferences?.theme || "light"} mode
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-600 shadow-sm">
+                    <CreditCard size={18} />
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-gray-400">Currency</p>
+                    <p className="mt-0.5 text-sm font-semibold text-gray-900">
+                      {user.preferences?.currency || "PKR"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 rounded-2xl bg-gray-50 p-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-600 shadow-sm">
+                    <Globe size={18} />
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-gray-400">Language</p>
+                    <p className="mt-0.5 text-sm font-semibold text-gray-900">
+                      {(user.preferences?.language || "en").toUpperCase()}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center justify-between py-3 border-b border-gray-100">
-                <span className="text-sm text-gray-600 flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-gray-400" />
-                  Role
-                </span>
-                <span className={`text-sm font-medium capitalize ${
-                  user.role === 'admin' ? 'text-amber-600' : 'text-green-600'
-                }`}>
-                  {user.role || 'customer'}
-                </span>
+
+              {!editing && (
+                <button
+                  onClick={() => {
+                    resetForm();
+                    setEditing(true);
+                    setError("");
+                  }}
+                  className="mt-5 flex w-full items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:border-[#4F39F6] hover:text-[#4F39F6]"
+                >
+                  Manage preferences
+                  <ArrowRight size={16} />
+                </button>
+              )}
+            </section>
+
+            {/* Account note */}
+            <section className="relative overflow-hidden rounded-3xl bg-[#17152c] p-6 text-white sm:p-7">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#4F39F6]/40 blur-3xl" />
+
+              <div className="relative">
+                <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-indigo-200">
+                  <Sparkles size={21} />
+                </div>
+
+                <h3 className="text-lg font-semibold">
+                  Your NOVA account
+                </h3>
+
+                <p className="mt-2 text-sm leading-6 text-gray-300">
+                  Keep your personal details and preferences up to date for a smoother shopping experience.
+                </p>
+
+                <div className="mt-6 flex items-center gap-2 text-xs font-medium text-indigo-200">
+                  <ShieldCheck size={15} />
+                  Your account information
+                </div>
               </div>
-              <div className="flex items-center justify-between py-3 border-b border-gray-100">
-                <span className="text-sm text-gray-600 flex items-center gap-2">
-                  <Sun className="w-4 h-4 text-gray-400" />
-                  Theme
-                </span>
-                <span className="text-sm font-medium text-gray-900 capitalize">
-                  {user.preferences?.theme || 'light'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-3 border-b border-gray-100">
-                <span className="text-sm text-gray-600 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-gray-400" />
-                  Currency
-                </span>
-                <span className="text-sm font-medium text-gray-900">
-                  {user.preferences?.currency || 'PKR'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-3">
-                <span className="text-sm text-gray-600 flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-gray-400" />
-                  Language
-                </span>
-                <span className="text-sm font-medium text-gray-900">
-                  {user.preferences?.language || 'en'}
-                </span>
-              </div>
-            </div>
-          )}
+            </section>
+          </div>
         </div>
 
-        {/* Addresses Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-lg font-semibold text-gray-900">Saved Addresses</h2>
+        {/* Saved addresses */}
+        <section className="mt-6 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-[#4F39F6]">
+                <MapPin size={21} />
+              </div>
+
+              <div>
+                <h3 className="text-base font-semibold text-gray-950">
+                  Saved addresses
+                </h3>
+                <p className="mt-0.5 text-xs text-gray-400">
+                  Addresses associated with your account
+                </p>
+              </div>
             </div>
-            <span className="text-xs text-gray-400 bg-gray-50 px-2.5 py-1 rounded-full">
-              {user.address?.length || 0} addresses
+
+            <span className="w-fit rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600">
+              {addresses.length} {addresses.length === 1 ? "address" : "addresses"}
             </span>
           </div>
 
-          {user.address && user.address.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {user.address.map((addr, index) => (
-                <div key={index} className="border border-gray-100 rounded-xl p-4 hover:border-indigo-200 transition-colors">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <p className="text-sm text-gray-800">{addr.street}</p>
-                      <p className="text-sm text-gray-600">{addr.city}, {addr.state}</p>
-                      <p className="text-sm text-gray-600">{addr.zipCode}, {addr.country}</p>
+          {addresses.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {addresses.map((address, index) => (
+                <div
+                  key={address._id || index}
+                  className="rounded-2xl border border-gray-200 p-5 transition hover:border-indigo-200 hover:shadow-sm"
+                >
+                  <div className="mb-4 flex items-center justify-between">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-50 text-gray-500">
+                      <MapPin size={17} />
                     </div>
-                    {addr.isDefault && (
-                      <span className="text-[10px] font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded-full">
-                        Default
+
+                    {address.isDefault && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-[10px] font-semibold text-green-700">
+                        <Check size={12} />
+                        Default address
                       </span>
                     )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-gray-900">
+                      {address.street || "Street not provided"}
+                    </p>
+
+                    <p className="text-sm text-gray-500">
+                      {[address.city, address.state].filter(Boolean).join(", ")}
+                    </p>
+
+                    <p className="text-sm text-gray-500">
+                      {[address.zipCode, address.country]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <div className="text-4xl mb-3">📍</div>
-              <p className="text-gray-500 text-sm">No saved addresses yet</p>
-              <p className="text-xs text-gray-400 mt-1">Add an address during checkout</p>
+            <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50/70 px-5 py-12 text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-gray-400 shadow-sm">
+                <MapPin size={23} />
+              </div>
+
+              <h4 className="text-sm font-semibold text-gray-800">
+                No saved addresses yet
+              </h4>
+
+              <p className="mt-2 text-xs text-gray-500">
+                Your saved delivery addresses will appear here.
+              </p>
+
+              <p className="mt-1 text-xs text-gray-400">
+                You can add an address during checkout.
+              </p>
             </div>
           )}
-        </div>
+        </section>
+
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,6 +1,9 @@
+
 import Link from "next/link";
+import Image from "next/image";
 import { connectDB } from "@/lib/mongodb";
 import Product from "@/models/Product";
+import FeaturedWishlistButton from "@/components/FeaturedWishlistButton";
 
 export default async function FeaturedProducts() {
   await connectDB();
@@ -12,237 +15,239 @@ export default async function FeaturedProducts() {
     )
     .lean();
 
-  if (featuredProducts.length === 0) {
+  const getPrice = (product) => {
+    const variantPrices = (product.variants || [])
+      .map((variant) => Number(variant.price))
+      .filter((price) => Number.isFinite(price) && price >= 0);
+
+    if (variantPrices.length) {
+      return {
+        min: Math.min(...variantPrices),
+        max: Math.max(...variantPrices),
+      };
+    }
+
+    const price = Number(product.price) || 0;
+    return { min: price, max: price };
+  };
+
+  const getStock = (product) => {
+    if (product.variants?.length) {
+      return product.variants.reduce(
+        (total, variant) => total + (Number(variant.stock) || 0),
+        0
+      );
+    }
+
+    return Number(product.stock) || 0;
+  };
+
+  const formatPrice = (price) =>
+    `$${Number(price).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
+  if (!featuredProducts.length) {
     return (
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-20">
-        <div className="rounded-[2rem] border border-gray-100 bg-gray-50/70 px-6 py-20 text-center">
-          <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-center justify-center text-3xl">
+      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-12">
+        <div className="rounded-3xl border border-gray-200 bg-gray-50 px-6 py-16 text-center">
+          <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl shadow-sm">
             ✨
-          </div>
+          </span>
           <h3 className="text-xl font-semibold text-gray-900">
-            No featured products yet
+            Your featured collection is coming soon
           </h3>
           <p className="mt-2 text-sm text-gray-500">
-            Mark products as featured from your admin panel.
+            Featured products will appear here once selected from the admin panel.
           </p>
         </div>
       </section>
     );
   }
 
-  const getProductPrice = (product) => {
-    if (product.variants && product.variants.length > 0) {
-      const prices = product.variants
-        .map((variant) => Number(variant.price))
-        .filter((price) => !Number.isNaN(price));
-
-      if (prices.length > 0) {
-        return {
-          min: Math.min(...prices),
-          max: Math.max(...prices),
-          hasVariants: true,
-        };
-      }
-    }
-
-    return {
-      min: Number(product.price) || 0,
-      max: Number(product.price) || 0,
-      hasVariants: false,
-    };
-  };
-
-  const getTotalStock = (product) => {
-    if (product.variants && product.variants.length > 0) {
-      return product.variants.reduce(
-        (total, variant) => total + (Number(variant.stock) || 0),
-        0
-      );
-    }
-    return Number(product.stock) || 0;
-  };
-
-  const renderStars = (rating) => {
-    const roundedRating = Math.round(rating);
-
-    return (
-      <div className="flex items-center gap-0.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <svg
-            key={star}
-            className={`w-3 h-3 ${
-              star <= roundedRating
-                ? "text-yellow-400 fill-yellow-400"
-                : "text-gray-200 fill-gray-200"
-            }`}
-            viewBox="0 0 20 20"
-          >
-            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-          </svg>
-        ))}
-      </div>
-    );
-  };
-
   return (
-    <section className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-24">
-      
-      {/* =========================================================
-          SECTION HEADER
-      ========================================================= */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
-        <div>
-          <div className="flex items-center gap-2.5 mb-4">
-            <span className="w-6 h-[2px] bg-[#4F39F6]" />
-            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#4F39F6]">
-              Featured Collection
-            </span>
+    <section className="relative overflow-hidden bg-white py-16 sm:py-20 lg:py-24">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+
+        {/* Header */}
+        <div className="mb-10 flex flex-col gap-5 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-4 flex items-center gap-2">
+              <span className="h-[2px] w-7 bg-[#4F39F6]" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#4F39F6]">
+                The NOVA selection
+              </span>
+            </div>
+
+            <h2 className="text-3xl font-semibold tracking-tight text-gray-950 sm:text-4xl lg:text-[46px]">
+              Featured products<span className="text-[#4F39F6]">.</span>
+            </h2>
+
+            <p className="mt-3 max-w-lg text-sm leading-7 text-gray-500 sm:text-base">
+              Discover standout pieces selected for quality, style and everyday value.
+            </p>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl leading-tight font-light tracking-tight text-gray-900">
-            Handpicked <span className="font-semibold text-gray-900">for you.</span>
-          </h2>
-
-          <p className="mt-4 text-sm sm:text-base text-gray-500 max-w-xl leading-relaxed">
-            Explore products carefully selected from our collection for
-            quality, style and everyday value.
-          </p>
+          <Link
+            href="/shop"
+            className="group inline-flex w-fit items-center gap-3 border-b border-gray-300 pb-2 text-sm font-semibold text-gray-900 transition-colors hover:border-[#4F39F6] hover:text-[#4F39F6]"
+          >
+            Explore collection
+            <svg
+              className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              strokeWidth="1.8"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 12h14m-7-7 7 7-7 7"
+              />
+            </svg>
+          </Link>
         </div>
 
-        <Link
-          href="/shop"
-          className="group inline-flex items-center justify-center gap-2.5 self-start md:self-auto px-6 py-3 rounded-full border border-gray-200 bg-white text-sm font-semibold text-gray-800 hover:border-indigo-600 hover:text-indigo-600 transition-all duration-300 shadow-sm hover:shadow-md"
-        >
-          Explore all products
-          <svg
-            className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            strokeWidth="2"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-          </svg>
-        </Link>
-      </div>
+        {/* Product grid */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-7">
+          {featuredProducts.map((product) => {
+            const productId = String(product._id);
+            const thumbnail = product.thumbnail || product.images?.[0];
+            const price = getPrice(product);
+            const totalStock = getStock(product);
+            const rating = Number(product.rating) || 0;
+            const reviews = Number(product.numReviews) || 0;
+            const inStock = totalStock > 0;
 
-      {/* =========================================================
-          PRODUCT GRID
-      ========================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-        {featuredProducts.map((product) => {
-          const productId = product._id || product.id;
-          const thumbnail = product.thumbnail || product.images?.[0] || null;
+            return (
+              <article key={productId} className="group min-w-0">
+                {/* Image */}
+                <div className="relative mb-4 aspect-[4/5] overflow-hidden rounded-2xl bg-[#f5f5f8] sm:rounded-3xl">
+                  <Link
+                    href={`/product/${productId}`}
+                    className="absolute inset-0"
+                    aria-label={`View ${product.name}`}
+                  >
+                    {thumbnail ? (
+                      <Image
+                        src={thumbnail}
+                        alt={product.name}
+                        fill
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                        className="object-contain p-5 transition-transform duration-700 ease-out group-hover:scale-105 sm:p-7"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-5xl text-gray-300">
+                        📦
+                      </div>
+                    )}
+                  </Link>
 
-          const price = getProductPrice(product);
-          const totalStock = getTotalStock(product);
-          const inStock = totalStock > 0;
-          const rating = Number(product.rating) || 0;
-          const reviews = Number(product.numReviews) || 0;
-
-          return (
-            <Link
-              key={productId}
-              href={`/product/${productId}`}
-              className="group block"
-            >
-              <article className="relative flex h-full flex-col overflow-hidden rounded-2xl bg-white transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)]">
-                
-                {/* =================================================
-                    IMAGE AREA
-                ================================================= */}
-                <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#f7f7fa]">
-                  
-                  {/* Badges */}
-                  <div className="absolute left-4 top-4 z-10 flex flex-col gap-2">
+                  {/* Product badge */}
+                  <div className="absolute left-3 top-3 z-10 flex flex-col gap-2 sm:left-4 sm:top-4">
                     {!inStock ? (
-                      <span className="rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-gray-900 shadow-sm backdrop-blur-md">
+                      <span className="rounded-full bg-gray-950 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider text-white sm:text-[10px]">
                         Sold out
                       </span>
-                    ) : product.discount > 0 ? (
-                      <span className="rounded-full bg-indigo-600 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
-                        -{product.discount}%
+                    ) : Number(product.discount) > 0 ? (
+                      <span className="rounded-full bg-[#4F39F6] px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider text-white sm:text-[10px]">
+                        {product.discount}% OFF
                       </span>
-                    ) : null}
+                    ) : (
+                      <span className="rounded-full bg-white/90 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider text-gray-700 backdrop-blur">
+                        Featured
+                      </span>
+                    )}
                   </div>
 
                   {/* Wishlist */}
-                  <div className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 backdrop-blur-md border border-white/50 text-gray-500 shadow-sm transition-all duration-300 group-hover:text-indigo-600 group-hover:bg-white">
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
-                    </svg>
+                  <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
+                    <FeaturedWishlistButton productId={productId} />
                   </div>
 
-                  {/* Image */}
-                  <div className="absolute inset-0 flex items-center justify-center p-6 sm:p-8">
-                    {thumbnail ? (
-                      <img
-                        src={thumbnail}
-                        alt={product.name}
-                        className="h-full w-full object-contain transition-transform duration-700 ease-out group-hover:scale-110"
-                      />
-                    ) : (
-                      <span className="text-5xl text-gray-300">📦</span>
-                    )}
-                  </div>
+                  {/* View product hint */}
+                  <Link
+                    href={`/product/${productId}`}
+                    className="absolute bottom-3 left-3 right-3 z-10 hidden translate-y-2 items-center justify-center gap-2 rounded-full bg-white/95 px-4 py-3 text-xs font-semibold text-gray-900 opacity-0 shadow-lg backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:flex"
+                  >
+                    View product
+                    <span aria-hidden="true">↗</span>
+                  </Link>
                 </div>
 
-                {/* =================================================
-                    PRODUCT INFO
-                ================================================= */}
-                <div className="flex flex-1 flex-col p-5">
-                  
-                  {/* Category & Rating Row */}
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 truncate">
-                      {product.category}
+                {/* Product details */}
+                <div className="px-0.5">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <p className="truncate text-[9px] font-bold uppercase tracking-[0.16em] text-gray-400 sm:text-[10px]">
+                      {product.category || "Collection"}
                     </p>
+
                     {rating > 0 && (
-                      <div className="flex items-center gap-1">
-                        {renderStars(rating)}
-                        <span className="text-[10px] font-medium text-gray-400 ml-0.5">
+                      <div className="flex shrink-0 items-center gap-1 text-[10px] text-gray-500">
+                        <span className="text-amber-400">★</span>
+                        <span className="font-semibold text-gray-700">
+                          {rating.toFixed(1)}
+                        </span>
+                        <span className="hidden text-gray-400 sm:inline">
                           ({reviews})
                         </span>
                       </div>
                     )}
                   </div>
 
-                  {/* Name */}
-                  <h3 className="text-[15px] font-semibold text-gray-900 leading-snug line-clamp-2 min-h-[44px] transition-colors group-hover:text-indigo-600">
-                    {product.name}
-                  </h3>
+                  <Link href={`/product/${productId}`}>
+                    <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-900 transition-colors group-hover:text-[#4F39F6] sm:text-[15px]">
+                      {product.name}
+                    </h3>
+                  </Link>
 
-                  {/* Price */}
-                  <div className="mt-3 flex items-center flex-wrap gap-2">
-                    <span className="text-lg font-bold text-gray-900">
-                      ${price.min.toFixed(2)}
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="text-base font-bold tracking-tight text-gray-950 sm:text-lg">
+                      {formatPrice(price.min)}
                     </span>
-                    {price.hasVariants && price.max !== price.min && (
-                      <span className="text-sm font-medium text-gray-400 line-through">
-                        ${price.max.toFixed(2)}
+
+                    {price.max !== price.min && (
+                      <span className="text-xs text-gray-400">
+                        – {formatPrice(price.max)}
                       </span>
                     )}
                   </div>
+
+                  {!inStock && (
+                    <p className="mt-1 text-[10px] font-medium text-red-500">
+                      Currently unavailable
+                    </p>
+                  )}
                 </div>
               </article>
-            </Link>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
 
-      {/* =========================================================
-          BOTTOM CTA
-      ========================================================= */}
-      <div className="flex justify-center mt-16">
-        <Link
-          href="/shop"
-          className="group inline-flex items-center gap-2 px-8 py-4 rounded-full bg-gray-900 text-white text-sm font-bold tracking-wide shadow-xl shadow-gray-900/20 hover:bg-black hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
-        >
-          Shop the full collection
-          <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-          </svg>
-        </Link>
+        {/* Bottom link */}
+        <div className="mt-12 flex justify-center sm:mt-16">
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-3 rounded-full bg-[#4F39F6] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/15 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#4028e8] hover:shadow-xl"
+          >
+            Shop all products
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              strokeWidth="2"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 12h14m-7-7 7 7-7 7"
+              />
+            </svg>
+          </Link>
+        </div>
       </div>
     </section>
   );
